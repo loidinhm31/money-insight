@@ -24,13 +24,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../atoms";
-import { DatePicker, FormField, SearchablePicker, type SearchablePickerOption } from "../molecules";
+import {
+  DatePicker,
+  FormField,
+  QuickPatternChips,
+  SearchablePicker,
+  type SearchablePickerOption,
+} from "../molecules";
 import {
   cn,
   formatCurrency,
   formatNumericInput,
   getTransactionBudgetWarning,
   parseNumericInput,
+  type QuickPattern,
 } from "../../lib";
 import { SUPPORTED_CURRENCIES } from "../../shared";
 import { useLastFormValues, useCategoryIcon } from "../../hooks";
@@ -45,7 +52,13 @@ import type {
   Category,
   Account,
 } from "../../types";
-import { getAllowedCategories, isKnownCategory } from "./transaction-form-helpers";
+import {
+  getAllowedCategories,
+  getFormQuickPatterns,
+  getQuickPatternFormValues,
+  isKnownCategory,
+  isQuickPatternActive,
+} from "./transaction-form-helpers";
 
 interface BaseTransactionFormProps {
   onCancel: () => void;
@@ -99,6 +112,7 @@ export function TransactionForm(props: TransactionFormProps) {
   const { getIcon } = useCategoryIcon();
   // Ensures account is pre-filled only once per add-mode mount, after accounts load
   const accountPrefilledRef = useRef(false);
+  const amountInputRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [date, setDate] = useState<Date>(new Date());
@@ -124,6 +138,23 @@ export function TransactionForm(props: TransactionFormProps) {
   const accountOptions = useMemo<SearchablePickerOption[]>(
     () => accounts.map((acc) => ({ value: acc.name, label: acc.name })),
     [accounts],
+  );
+  const quickPatterns = useMemo(
+    () =>
+      getFormQuickPatterns(mode, {
+        transactions,
+        categories,
+        accounts,
+        isExpense,
+      }),
+    [mode, transactions, categories, accounts, isExpense],
+  );
+  const activePatternId = useMemo(
+    () =>
+      quickPatterns.find((pattern) =>
+        isQuickPatternActive(pattern, { category, account, currency, note }),
+      )?.id ?? null,
+    [quickPatterns, category, account, currency, note],
   );
 
   // Initialize form when transaction changes (edit mode)
@@ -237,6 +268,22 @@ export function TransactionForm(props: TransactionFormProps) {
   function clearSubmitMessages() {
     setSubmitError(null);
     setSubmitSuccess(null);
+  }
+
+  function handleQuickPatternSelect(pattern: QuickPattern) {
+    const values = getQuickPatternFormValues(pattern);
+    clearSubmitMessages();
+    setCategory(values.category);
+    setAccount(values.account);
+    setCurrency(values.currency);
+    setNote(values.note);
+    setAmount(values.amount);
+    requestAnimationFrame(() => {
+      const el = amountInputRef.current;
+      if (!el) return;
+      el.focus();
+      if (values.amount) el.select();
+    });
   }
 
   function formatSuccessAmount(amountValue: number, currencyCode: string) {
@@ -404,6 +451,16 @@ export function TransactionForm(props: TransactionFormProps) {
               </Button>
             </div>
 
+            {mode === "add" && (
+              <QuickPatternChips
+                patterns={quickPatterns}
+                activePatternId={activePatternId}
+                onSelect={handleQuickPatternSelect}
+                formatAmount={formatSuccessAmount}
+                getIcon={getIcon}
+              />
+            )}
+
             {/* Amount */}
             <FormField
               label="Amount"
@@ -413,6 +470,7 @@ export function TransactionForm(props: TransactionFormProps) {
             >
               <div className="flex gap-2">
                 <Input
+                  ref={amountInputRef}
                   type="text"
                   inputMode="decimal"
                   value={amount}

@@ -29,3 +29,7 @@ export {
   SearchablePicker,
   type SearchablePickerOption,
 } from "./SearchablePicker";
+export {
+  QuickPatternChips,
+  type QuickPatternChipsProps,
+} from "./QuickPatternChips";

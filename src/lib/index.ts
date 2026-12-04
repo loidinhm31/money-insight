@@ -57,3 +57,10 @@ export {
   type CreditCardPaymentDueStatus,
   type CreditCardPaymentStatusInput,
 } from "./credit-card-payment-status";
+export { normalizeQuickPatternNote } from "./transaction-quick-pattern-scoring";
+export {
+  deriveQuickPatterns,
+  QUICK_PATTERN_DEFAULTS,
+  type DeriveQuickPatternsInput,
+  type QuickPattern,
+} from "./transaction-quick-patterns";
