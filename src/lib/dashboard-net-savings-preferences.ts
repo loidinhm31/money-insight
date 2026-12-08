@@ -27,11 +27,11 @@ export function getDefaultDashboardNetSavingsPreferences(): DashboardNetSavingsP
 export function loadDashboardNetSavingsPreferences(): DashboardNetSavingsPreferences {
   const defaults = getDefaultDashboardNetSavingsPreferences();
 
-  if (typeof localStorage === "undefined") {
-    return defaults;
-  }
-
   try {
+    if (typeof localStorage === "undefined") {
+      return defaults;
+    }
+
     const raw = localStorage.getItem(
       DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
     );
@@ -43,7 +43,8 @@ export function loadDashboardNetSavingsPreferences(): DashboardNetSavingsPrefere
     if (
       parsed !== null &&
       typeof parsed === "object" &&
-      "includeDebtInNetSavings" in parsed &&
+      !Array.isArray(parsed) &&
+      Object.prototype.hasOwnProperty.call(parsed, "includeDebtInNetSavings") &&
       typeof (parsed as { includeDebtInNetSavings: unknown })
         .includeDebtInNetSavings === "boolean"
     ) {
@@ -66,14 +67,16 @@ export function loadDashboardNetSavingsPreferences(): DashboardNetSavingsPrefere
 export function saveDashboardNetSavingsPreferences(
   preferences: DashboardNetSavingsPreferences,
 ): void {
-  if (typeof localStorage === "undefined") {
-    return;
-  }
-
   try {
+    if (typeof localStorage === "undefined") {
+      return;
+    }
+
     localStorage.setItem(
       DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
-      JSON.stringify(preferences),
+      JSON.stringify({
+        includeDebtInNetSavings: preferences.includeDebtInNetSavings,
+      }),
     );
   } catch {
     // Ignore storage failures (e.g., restricted embeds or quota errors).

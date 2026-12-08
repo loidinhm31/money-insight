@@ -124,4 +124,32 @@ describe("dashboardNetSavingsPreferences", () => {
       saveDashboardNetSavingsPreferences({ includeDebtInNetSavings: false }),
     ).not.toThrow();
   });
+
+  it("handles throwing localStorage property getter safely without throwing", () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "localStorage",
+    );
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("SecurityError: storage access denied");
+      },
+    });
+
+    try {
+      expect(loadDashboardNetSavingsPreferences()).toEqual({
+        includeDebtInNetSavings: true,
+      });
+      expect(() =>
+        saveDashboardNetSavingsPreferences({ includeDebtInNetSavings: false }),
+      ).not.toThrow();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+      } else {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      }
+    }
+  });
 });
