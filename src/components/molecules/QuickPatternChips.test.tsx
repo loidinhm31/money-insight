@@ -51,7 +51,12 @@ describe("QuickPatternChips", () => {
 
         expect(markup).toContain("Quick add");
         expect(markup).toContain("min-w-0");
-        expect(markup).toContain("overflow-x-auto");
+        expect(markup).toContain("flex-wrap");
+        expect(markup).toContain("max-w-full");
+        expect(markup).toContain("overflow-hidden");
+        expect(markup).toContain("max-w-[8rem] truncate");
+        expect(markup).toContain("truncate");
+        expect(markup).not.toContain("overflow-x-auto");
         expect(markup).toContain("Food");
         expect(markup).toContain("Morning Coffee");
         expect(markup).toContain("VND 45,000");
@@ -109,5 +114,39 @@ describe("QuickPatternChips", () => {
         );
 
         expect(markup).not.toContain("dark:");
+    });
+
+    it("collapses More patterns behind a toggle and does not render them until expanded", () => {
+        const [primary, extra] = basePatterns;
+        const markup = renderToStaticMarkup(
+            <QuickPatternChips
+                patterns={[primary]}
+                morePatterns={[extra]}
+                onSelect={() => undefined}
+                formatAmount={formatAmount}
+            />,
+        );
+
+        expect(markup).toContain("Food");
+        expect(markup).toContain("More (1)");
+        expect(markup).toContain('aria-expanded="false"');
+        expect(markup).not.toContain("Transport");
+    });
+
+    it("expands More when the active pattern lives there", () => {
+        const [primary, extra] = basePatterns;
+        const markup = renderToStaticMarkup(
+            <QuickPatternChips
+                patterns={[primary]}
+                morePatterns={[extra]}
+                activePatternId={extra.id}
+                onSelect={() => undefined}
+                formatAmount={formatAmount}
+            />,
+        );
+
+        expect(markup).toContain("Transport");
+        expect(markup).toContain("Less");
+        expect(markup).toContain('aria-expanded="true"');
     });
 });

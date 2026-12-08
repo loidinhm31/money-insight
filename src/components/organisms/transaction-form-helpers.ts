@@ -1,10 +1,11 @@
 import type { Category } from "../../types";
 import {
-  deriveQuickPatterns,
+  deriveQuickPatternGroups,
   formatNumericInput,
   normalizeQuickPatternNote,
   type DeriveQuickPatternsInput,
   type QuickPattern,
+  type QuickPatternGroups,
 } from "../../lib";
 
 export function getAllowedCategories(
@@ -45,12 +46,19 @@ export interface QuickPatternActiveState {
   note: string;
 }
 
-/** Return derived quick patterns in add mode only; edit mode never shows chips. */
+const EMPTY_QUICK_PATTERN_GROUPS: QuickPatternGroups = {
+  primary: [],
+  more: [],
+};
+
+/** Return derived quick-pattern groups in add mode only; edit mode never shows chips. */
 export function getFormQuickPatterns(
   mode: "add" | "edit",
   input: DeriveQuickPatternsInput,
-): QuickPattern[] {
-  return mode === "add" ? deriveQuickPatterns(input) : [];
+): QuickPatternGroups {
+  return mode === "add"
+    ? deriveQuickPatternGroups(input)
+    : EMPTY_QUICK_PATTERN_GROUPS;
 }
 
 /** Return a positive finite suggested amount for a quick pattern, or undefined. */

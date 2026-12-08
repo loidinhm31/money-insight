@@ -44,7 +44,7 @@ function weightedMedian(items: readonly { amount: number; weight: number }[]): n
     return sorted[sorted.length - 1].amount;
 }
 
-/** Estimate suggested amount via exact mode (>=40%, count >=2) or tight-IQR weighted median. */
+/** Estimate suggested amount via recency-weighted exact mode (>=40%, count >=2) or tight-IQR weighted median. */
 export function estimateSuggestedAmount(
     rows: readonly AmountEstimationRow[],
     currency: string,
@@ -57,41 +57,58 @@ export function estimateSuggestedAmount(
     const n = valid.length;
     if (n === 0) return undefined;
 
-    const freq = new Map<number, { count: number; latestDate: string }>();
-    for (const row of valid) {
+    const weighted = valid.map((row) => {
+        const parsed = parseLocalIsoDate(row.date);
+        return {
+            amount: row.amount,
+            date: row.date,
+            weight: parsed ? recencyWeight(diffCalendarDays(now, parsed), halfLifeDays) : 1,
+        };
+    });
+
+    const freq = new Map<number, { count: number; weight: number; latestDate: string }>();
+    let totalWeight = 0;
+    for (const row of weighted) {
+        totalWeight += row.weight;
         const prev = freq.get(row.amount);
-        if (!prev) freq.set(row.amount, { count: 1, latestDate: row.date });
+        if (!prev)
+            freq.set(row.amount, {
+                count: 1,
+                weight: row.weight,
+                latestDate: row.date,
+            });
         else {
             prev.count += 1;
+            prev.weight += row.weight;
             if (row.date > prev.latestDate) prev.latestDate = row.date;
         }
     }
-    let bestMode: { amount: number; count: number; latestDate: string } | null = null;
+
+    let bestMode: {
+        amount: number;
+        count: number;
+        weight: number;
+        latestDate: string;
+    } | null = null;
     for (const [amount, info] of freq.entries()) {
-        const betterCount = !bestMode || info.count > bestMode.count;
+        // Single occurrences cannot win the mode branch; totalWeight still includes all valid rows.
+        if (info.count < 2) continue;
+        const betterWeight = !bestMode || info.weight > bestMode.weight;
         const tieWinner =
             bestMode &&
-            info.count === bestMode.count &&
+            info.weight === bestMode.weight &&
             (info.latestDate > bestMode.latestDate ||
                 (info.latestDate === bestMode.latestDate && amount < bestMode.amount));
-        if (betterCount || tieWinner) bestMode = { amount, ...info };
+        if (betterWeight || tieWinner) bestMode = { amount, ...info };
     }
-    if (bestMode && bestMode.count >= 2 && bestMode.count / n >= 0.4) return bestMode.amount;
+    if (bestMode && totalWeight > 0 && bestMode.weight / totalWeight >= 0.4) return bestMode.amount;
 
     const sortedAmounts = valid.map((row) => row.amount).sort((a, b) => a - b);
     const median = quantile(sortedAmounts, 0.5);
     const iqr = quantile(sortedAmounts, 0.75) - quantile(sortedAmounts, 0.25);
     if (median <= 0 || iqr / median > 0.15) return undefined;
 
-    const wMedian = weightedMedian(
-        valid.map((row) => {
-            const parsed = parseLocalIsoDate(row.date);
-            return {
-                amount: row.amount,
-                weight: parsed ? recencyWeight(diffCalendarDays(now, parsed), halfLifeDays) : 1,
-            };
-        }),
-    );
+    const wMedian = weightedMedian(weighted);
     const rounded =
         currency === "VND"
             ? wMedian >= 1000

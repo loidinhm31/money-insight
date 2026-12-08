@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE_ADJUSTMENT_CATEGORY, type TransactionSource } from "../shared/types";
 import type { Account, Category, Transaction } from "../types";
-import { deriveQuickPatterns } from "./transaction-quick-patterns";
+import { deriveQuickPatternGroups, deriveQuickPatterns } from "./transaction-quick-patterns";
 
 const NOW = new Date(2026, 11, 4, 9, 0, 0);
 let seq = 0;
@@ -62,6 +62,22 @@ const derive = (transactions: Transaction[], isExpense = true, now = NOW) =>
 describe("deriveQuickPatterns", () => {
     it("returns empty array on cold start (<2 eligible rows)", () => {
         expect(derive([makeTx({ category: "Food" })])).toEqual([]);
+    });
+
+    it("never shows transfer-named categories as chips, even csv_import rows without transferId", () => {
+        const categories = [...CATEGORIES, cat("Transfer", true), cat("Incoming Transfer", false)];
+        const txs = [
+            ...repeat(5, { category: "Transfer", amount: -1000000, source: "csv_import" }),
+            ...repeat(5, { category: "Incoming Transfer", amount: 1000000, source: "manual", account: "Bank" }),
+            ...repeat(2, { category: "Food", amount: -40000 }),
+            ...repeat(2, { category: "Salary", amount: 20000000, account: "Bank" }),
+        ];
+        const run = (isExpense: boolean) =>
+            deriveQuickPatterns({ transactions: txs, categories, accounts: ACCOUNTS, isExpense, now: NOW }).map(
+                (p) => p.category,
+            );
+        expect(run(true)).toEqual(["Food"]);
+        expect(run(false)).toEqual(["Salary"]);
     });
 
     it("separates expense (<0) and income (>0) patterns and enforces strict category direction", () => {
@@ -214,5 +230,45 @@ describe("deriveQuickPatterns", () => {
         const res = derive(txs);
         expect(res.some((p) => p.category === "Health")).toBe(false);
         expect(performance.now() - start).toBeLessThan(100);
+    });
+
+    it("moves a stale sibling note cluster to More instead of the primary chips", () => {
+        const oldDates = ["2026-03-05", "2026-04-05", "2026-05-05", "2026-06-05"];
+        const newDates = ["2026-09-05", "2026-10-05", "2026-11-05", "2026-12-03"];
+        const txs = [
+            ...oldDates.map((date) => makeTx({ category: "Bills", note: "Home loan", amount: -3300000, date })),
+            ...newDates.map((date) => makeTx({ category: "Bills", amount: -3500000, date })),
+        ];
+        const { primary, more } = deriveQuickPatternGroups({
+            transactions: txs,
+            categories: CATEGORIES,
+            accounts: ACCOUNTS,
+            isExpense: true,
+            now: NOW,
+        });
+        expect(primary.map((p) => [p.category, p.note, p.suggestedAmount])).toEqual([["Bills", undefined, 3500000]]);
+        expect(more.map((p) => [p.category, p.note, p.suggestedAmount])).toEqual([["Bills", "Home loan", 3300000]]);
+        expect(derive(txs)).toEqual(primary);
+    });
+
+    it("keeps overflow patterns beyond the primary cap in More, still honoring the per-category cap", () => {
+        const txs = [
+            ...["Cash", "Card", "Bank"].flatMap((account) =>
+                repeat(3, { category: "Food", account, date: "2026-12-03" }),
+            ),
+            ...["Cash", "Card"].flatMap((account) => repeat(3, { category: "Transport", account, date: "2026-12-02" })),
+            ...["Cash", "Card"].flatMap((account) => repeat(2, { category: "Shopping", account, date: "2026-12-01" })),
+            ...repeat(2, { category: "Bills", amount: -3500000, date: "2026-11-05" }),
+        ];
+        const { primary, more } = deriveQuickPatternGroups({
+            transactions: txs,
+            categories: CATEGORIES,
+            accounts: ACCOUNTS,
+            isExpense: true,
+            now: NOW,
+        });
+        expect(primary).toHaveLength(6);
+        expect(more.map((p) => p.category)).toEqual(["Bills"]);
+        expect([...primary, ...more].filter((p) => p.category === "Food")).toHaveLength(2);
     });
 });

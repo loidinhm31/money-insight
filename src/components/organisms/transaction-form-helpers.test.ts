@@ -110,8 +110,9 @@ describe("quick-pattern form helpers", () => {
       now: patternNow,
     };
 
-    expect(getFormQuickPatterns("edit", input)).toEqual([]);
-    const addPatterns = getFormQuickPatterns("add", input);
+    expect(getFormQuickPatterns("edit", input)).toEqual({ primary: [], more: [] });
+    const { primary: addPatterns, more } = getFormQuickPatterns("add", input);
+    expect(more).toEqual([]);
     expect(addPatterns).toHaveLength(1);
     expect(addPatterns[0]).toMatchObject({
       category: "Food",
