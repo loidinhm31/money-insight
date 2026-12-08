@@ -131,7 +131,7 @@ money-insight/
 |------|-----|---------|
 | `packages/ui/src/components/atoms/CategoryIcon.tsx` | 500+ | 35 inline SVGs (two-tone outlined style), fallback wallet icon |
 | `packages/ui/src/components/organisms/TransactionForm.tsx` | 427 | Manual transaction entry (amount, category, account, date, note) |
-| `src/components/molecules/QuickPatternChips.tsx` (71 LOC) | "Quick add" one-tap chip strip; add mode only; active chip via `aria-pressed` |
+| `src/components/molecules/QuickPatternChips.tsx` | "Quick add" wrapping one-tap chips with a "More" toggle; add mode only; active chip via `aria-pressed` |
 | `packages/ui/src/components/organisms/TransferForm.tsx` | 349 | Paired transfer creation (from/to accounts) |
 | `packages/ui/src/components/organisms/account-payment-confirmation-dialog.tsx` | - | Accessible responsive Credit Card payment dialog; same-currency funding filter, clearing-amount default/validation, date and note, retryable errors. |
 | `packages/ui/src/components/organisms/GroupedTransactionList.tsx` | 242 | Transaction list grouped by date, with item actions |
@@ -145,10 +145,13 @@ money-insight/
 | `packages/ui/src/lib/MoneyInsightAnalyzer.ts` | Core analytics: filterTransactions, getStatistics, analyzeCategorySpending/Grouped, analyzeMonthly/Yearly, detectBottlenecks, getMonthlyReport |
 | `packages/ui/src/lib/dataProcessing.ts` | CSV parsing: parseCSV, parseCSVForImport |
 | `packages/ui/src/lib/timePeriodGrouping.ts` | Date aggregation helpers |
-| `src/lib/transaction-quick-patterns.ts` (174 LOC) | `deriveQuickPatterns()` pure learner: eligibility, base/note clustering, ranking, chip caps; `QUICK_PATTERN_DEFAULTS` tuning constants |
+| `src/lib/transaction-quick-patterns.ts` | `deriveQuickPatternGroups()` pure learner: base/note clustering, ranking, primary/More split |
+| `src/lib/transaction-quick-fill-suggestions.ts` | Shared eligibility predicate, category ↔ amount suggestions, `QUICK_PATTERN_DEFAULTS` tuning constants |
+| `src/lib/transaction-quick-fill-helpers.ts` | Pure field-ownership and "More" expansion rules |
+| `src/hooks/useTransactionQuickFill.ts` | Two-way quick fill wiring for the add form (debounce, ownership refs) |
 | `src/lib/transaction-quick-pattern-scoring.ts` (104 LOC) | Recency decay, day-of-week / day-of-month / time-of-day boosts, note normalization, local ISO date parsing |
-| `src/lib/transaction-quick-pattern-estimation.ts` (131 LOC) | Suggested amount (exact mode or tight-IQR weighted median, currency rounding) and suggested note (≥60% normalized-form share) |
-| `src/components/organisms/transaction-form-helpers.ts` (93 LOC) | Quick-pattern helpers added: `getFormQuickPatterns` (add-mode gate), `getQuickPatternFormValues` (tap payload), `isQuickPatternActive`, `getSuggestedPatternAmount` |
+| `src/lib/transaction-quick-pattern-estimation.ts` | Suggested amount (recency-weighted exact mode or tight-IQR weighted median, currency rounding) and suggested note (≥60% normalized-form share) |
+| `src/components/organisms/transaction-form-helpers.ts` | Quick-pattern helpers added: `getFormQuickPatterns` (add-mode gate), `getQuickPatternFormValues` (tap payload), `isQuickPatternActive`, `getSuggestedPatternAmount` |
 
 ### Service Layer
 | File | Purpose |
@@ -178,7 +181,7 @@ money-insight/
 | `packages/ui/src/services/transferService.test.ts` | parseTransferNote, reconstructTransferParams | Transfer pair logic |
 | `packages/ui/src/services/balanceAdjustmentService.test.ts` | isAdjustmentTransaction, parseAdjustmentNote, getBalanceAtDate, createAdjustment, recalculateAdjustments | Balance adjustment logic |
 | `packages/ui/src/adapters/web/*.test.ts` | (if any) | Adapter tests |
-| `src/lib/transaction-quick-pattern*.test.ts`, `src/lib/transaction-quick-patterns.test.ts`, `src/components/molecules/QuickPatternChips.test.tsx`, `src/components/organisms/transaction-form-helpers.test.ts` | Quick-pattern derivation, scoring/estimation, chip markup, form helper contract |
+| `src/lib/transaction-quick-pattern*.test.ts`, `src/lib/transaction-quick-fill-*.test.ts`, `src/components/molecules/QuickPatternChips.test.tsx`, `src/components/organisms/transaction-form-helpers.test.ts` | Quick-pattern derivation, scoring/estimation, chip markup, form helper contract |
 
 Total: 46 tests, Vitest (node environment), `pnpm test:run` single run
 

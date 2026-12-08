@@ -7,6 +7,7 @@ import {
     getQuickPatternAutoAmount,
     resolveAmountAfterCategoryChange,
     resolveCategoryAfterAmountInput,
+    resolveQuickPatternMoreExpanded,
     shouldClearAutoValueOnDirectionChange,
 } from "./transaction-quick-fill-helpers";
 
@@ -329,5 +330,17 @@ describe("shouldClearAutoValueOnDirectionChange", () => {
     it("does nothing when the same direction is re-selected or the field is empty", () => {
         expect(shouldClearAutoValueOnDirectionChange({ ...base, nextIsExpense: true })).toBe(false);
         expect(shouldClearAutoValueOnDirectionChange({ ...base, currentValue: "" })).toBe(false);
+    });
+});
+
+describe("resolveQuickPatternMoreExpanded", () => {
+    it("opens by itself only when More holds the active pattern", () => {
+        expect(resolveQuickPatternMoreExpanded(null, true)).toBe(true);
+        expect(resolveQuickPatternMoreExpanded(null, false)).toBe(false);
+    });
+
+    it("lets an explicit Less or More click win over the active pattern", () => {
+        expect(resolveQuickPatternMoreExpanded(false, true)).toBe(false);
+        expect(resolveQuickPatternMoreExpanded(true, false)).toBe(true);
     });
 });

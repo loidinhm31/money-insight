@@ -100,6 +100,14 @@ export function shouldClearAutoValueOnDirectionChange(input: {
     );
 }
 
+/**
+ * Whether the quick-add "More" section is open. An explicit More/Less click wins;
+ * until then it opens by itself while it holds the active pattern.
+ */
+export function resolveQuickPatternMoreExpanded(userChoice: boolean | null, hasActiveInMore: boolean): boolean {
+    return userChoice ?? hasActiveInMore;
+}
+
 /** Return the auto-amount ownership marker for a tapped quick-pattern chip. */
 export function getQuickPatternAutoAmount(formattedAmount: string): string | null {
     return formattedAmount.trim() ? formattedAmount : null;

@@ -1,6 +1,14 @@
 # Money Insight project roadmap
 
-Last updated: 2026-12-04
+Last updated: 2026-12-08
+
+## Quick transaction fill fixes (2026-12-08)
+
+- **Fix: in review; browser verification pending**
+  - Suggested amounts weight recent rows, so a changed recurring amount takes over once it repeats.
+  - Category pick fills amount and typed amount fills category; user input is never overwritten. Transfer-named categories are never suggested.
+  - Chips wrap; older and extra patterns sit under "More".
+  - Open follow-ups: browser smoke of the new behavior (the 2026-12-04 smoke predates it); no hook-level test for the debounce.
 
 ## Quick transaction patterns (2026-12-04)
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, CategoryIcon } from "../atoms";
 import { cn, type QuickPattern } from "../../lib";
+import { resolveQuickPatternMoreExpanded } from "../../lib/transaction-quick-fill-helpers";
 import { getSuggestedPatternAmount } from "../organisms/transaction-form-helpers";
 
 export interface QuickPatternChipsProps {
@@ -65,14 +66,16 @@ export function QuickPatternChips({
     formatAmount,
     getIcon,
 }: QuickPatternChipsProps) {
-    const [showMore, setShowMore] = useState(false);
+    const [showMore, setShowMore] = useState<boolean | null>(null);
 
     if (patterns.length === 0 && morePatterns.length === 0) {
         return null;
     }
 
-    // Keep "More" open while its pattern is the active one so the selection stays visible.
-    const isMoreExpanded = showMore || morePatterns.some((pattern) => pattern.id === activePatternId);
+    const isMoreExpanded = resolveQuickPatternMoreExpanded(
+        showMore,
+        morePatterns.some((pattern) => pattern.id === activePatternId),
+    );
     const chipProps = { onSelect, formatAmount, getIcon };
     const visiblePatterns = isMoreExpanded ? [...patterns, ...morePatterns] : patterns;
 
