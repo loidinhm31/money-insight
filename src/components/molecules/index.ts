@@ -33,3 +33,15 @@ export {
   QuickPatternChips,
   type QuickPatternChipsProps,
 } from "./QuickPatternChips";
+export {
+  formatNetSavingsSubtitle,
+  formatSignedCurrency,
+  NetSavingsDebtPopover,
+  NetSavingsDebtPopoverBody,
+  type NetSavingsDebtPopoverProps,
+} from "./net-savings-debt-popover";
+export {
+  SavingsRateHelpPopover,
+  SavingsRateHelpPopoverBody,
+  type SavingsRateHelpPopoverProps,
+} from "./savings-rate-help-popover";

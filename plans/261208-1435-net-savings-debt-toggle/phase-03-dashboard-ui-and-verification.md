@@ -11,7 +11,7 @@
 ## Overview
 
 - **Priority:** P2
-- **Status:** Pending
+- **Status:** Completed (2026-12-08)
 - **Effort:** 1.5h
 - **Summary:** Build accessible Net Savings Debt and Savings Rate popovers (aligned with `evc-ui-ux-designer` standards), wire them into `DashboardPage` and `Dashboard`, add `renderToStaticMarkup` component tests, and run the full verification suite (`type-check`, `lint`, `test:run`, `build`).
 
@@ -206,8 +206,8 @@ Dashboard (src/components/templates/Dashboard.tsx)
 ]
 ```
 
-- [ ] <!-- evcrate-task:build-dashboard-net-savings-popovers --> Create accessible Net Savings debt popover and Savings Rate help popover molecules
-- [ ] <!-- evcrate-task:wire-dashboard-debt-toggle-and-verify --> Wire Net Savings debt toggle into `Dashboard` and `DashboardPage` and run full verification
+- [x] <!-- evcrate-task:build-dashboard-net-savings-popovers --> Create accessible Net Savings debt popover and Savings Rate help popover molecules
+- [x] <!-- evcrate-task:wire-dashboard-debt-toggle-and-verify --> Wire Net Savings debt toggle into `Dashboard` and `DashboardPage` and run full verification
 
 ## Success Criteria
 
@@ -231,4 +231,4 @@ Dashboard (src/components/templates/Dashboard.tsx)
 
 ## Next Steps
 
-- After Phase 3 passes all verification checks and code/UI review, feature is ready for user verification in standalone (`pnpm dev` on `:25096`) and embedded modes.
+- Phase 3 approved after Cycle 2 review and merge-risk assessment; standalone/embedded live-browser smoke remains unverified because the browser backend was unavailable.

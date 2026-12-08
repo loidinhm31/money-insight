@@ -8,16 +8,18 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   Button,
 } from "../atoms";
-import { StatCard } from "../molecules";
+import {
+  formatNetSavingsSubtitle,
+  NetSavingsDebtPopover,
+  SavingsRateHelpPopover,
+  StatCard,
+} from "../molecules";
 import {
   CategoryPieChart,
   MonthlyTrendChart,
@@ -31,8 +33,8 @@ import {
   AccountTypeValueWidget,
 } from "../organisms";
 import type { AccountTypeValueWidgetProps } from "../organisms";
-import { formatCurrency } from "../../lib";
-import { CircleHelp, Eye, EyeOff, Wallet } from "lucide-react";
+import { formatCurrency, type NetSavingsDebtBreakdown } from "../../lib";
+import { Eye, EyeOff, Wallet } from "lucide-react";
 import type {
   Transaction,
   CategorySpending,
@@ -79,6 +81,9 @@ export interface DashboardProps {
   accountValueWidget: AccountTypeValueWidgetProps;
   emptyActivityContent?: ReactNode;
   hasUnfilteredTransactions: boolean;
+  includeDebtInNetSavings?: boolean;
+  netSavingsBreakdown?: NetSavingsDebtBreakdown | null;
+  onToggleIncludeDebtInNetSavings?: (include: boolean) => void;
 }
 
 export function Dashboard({
@@ -98,6 +103,9 @@ export function Dashboard({
   accountValueWidget,
   emptyActivityContent,
   hasUnfilteredTransactions,
+  includeDebtInNetSavings = true,
+  netSavingsBreakdown = null,
+  onToggleIncludeDebtInNetSavings,
 }: DashboardProps) {
   // Mask value with asterisks matching the original length
   const maskValue = (value: string) => "*".repeat(value.length);
@@ -196,10 +204,23 @@ export function Dashboard({
             const formatted = formatCurrency(stats?.netSavings || 0);
             return valuesHidden ? maskValue(formatted) : formatted;
           })()}
+          subtitle={formatNetSavingsSubtitle(
+            includeDebtInNetSavings,
+            netSavingsBreakdown,
+            valuesHidden,
+          )}
           valueColor={
             (stats?.netSavings || 0) >= 0
               ? "var(--color-success)"
               : "var(--color-destructive)"
+          }
+          icon={
+            <NetSavingsDebtPopover
+              includeDebtInNetSavings={includeDebtInNetSavings}
+              breakdown={netSavingsBreakdown}
+              valuesHidden={valuesHidden}
+              onToggle={onToggleIncludeDebtInNetSavings}
+            />
           }
         />
         <StatCard
@@ -211,40 +232,21 @@ export function Dashboard({
             (stats?.savingsRate || 0) >= 30 ? "Excellent!" : "Target: 30%"
           }
           icon={
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                  aria-label="Show savings rate calculation"
-                >
-                  <CircleHelp className="h-4 w-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 space-y-2 p-3">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">
-                    How it&apos;s calculated
-                  </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Savings Rate = Net Savings / Total Income × 100
-                  </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Net Savings = Total Income - Total Expenses
-                  </p>
-                </div>
-                {!valuesHidden && stats ? (
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Current period: ({formatCurrency(stats.netSavings)} /{" "}
-                    {formatCurrency(stats.totalIncome)}) × 100 ={" "}
-                    {stats.savingsRate.toFixed(1)}%
-                  </p>
-                ) : null}
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  If total income is 0, this card shows 0%.
-                </p>
-              </PopoverContent>
-            </Popover>
+            <SavingsRateHelpPopover
+              includeDebtInNetSavings={includeDebtInNetSavings}
+              netSavings={stats?.netSavings ?? 0}
+              incomeBase={
+                includeDebtInNetSavings
+                  ? (stats?.totalIncome ?? 0)
+                  : (netSavingsBreakdown?.savingsRateIncomeBase ?? 0)
+              }
+              savingsRate={stats?.savingsRate ?? 0}
+              valuesHidden={valuesHidden}
+              hasStats={
+                Boolean(stats) &&
+                (includeDebtInNetSavings || Boolean(netSavingsBreakdown))
+              }
+            />
           }
         />
       </div>

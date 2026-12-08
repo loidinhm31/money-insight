@@ -136,7 +136,10 @@ money-insight/
 | `packages/ui/src/components/organisms/account-payment-confirmation-dialog.tsx` | - | Accessible responsive Credit Card payment dialog; same-currency funding filter, clearing-amount default/validation, date and note, retryable errors. |
 | `packages/ui/src/components/organisms/GroupedTransactionList.tsx` | 242 | Transaction list grouped by date, with item actions |
 | `packages/ui/src/components/pages/CategorySetupPage.tsx` | 1149 | Category groups + mappings UI, icon picker |
-| `packages/ui/src/components/pages/DashboardPage.tsx` | - | Pie chart, trend line, bottleneck alerts |
+| `src/components/pages/DashboardPage.tsx` | - | Dashboard filters/analytics; connects the spending-store Net Savings debt preference and breakdown to `Dashboard`. |
+| `src/components/templates/Dashboard.tsx` | - | Dashboard stat cards; optional debt preference/breakdown props, Net Savings toggle popover, and Savings Rate formula help. |
+| `src/components/molecules/net-savings-debt-popover.tsx` | - | Debt inclusion checkbox, Payable/Receivable and Net Savings breakdown, masked values, subtitle formatting. |
+| `src/components/molecules/savings-rate-help-popover.tsx` | - | Mode-aware Savings Rate formula and current-period arithmetic; omits arithmetic when values are hidden. |
 | `packages/ui/src/components/organisms/ReportsSection.tsx` | 262 | Monthly reports with single-pass useMemo partition |
 
 ### Analytics Engine
@@ -186,6 +189,9 @@ money-insight/
 | `packages/ui/src/services/balanceAdjustmentService.test.ts` | isAdjustmentTransaction, parseAdjustmentNote, getBalanceAtDate, createAdjustment, recalculateAdjustments | Balance adjustment logic |
 | `packages/ui/src/adapters/web/*.test.ts` | (if any) | Adapter tests |
 | `src/lib/transaction-quick-pattern*.test.ts`, `src/lib/transaction-quick-fill-*.test.ts`, `src/components/molecules/QuickPatternChips.test.tsx`, `src/components/organisms/transaction-form-helpers.test.ts` | Quick-pattern derivation, scoring/estimation, chip markup, form helper contract |
+| `src/components/molecules/net-savings-debt-popover.test.tsx` | Static markup | Signed formatting, mode subtitle, checkbox/flows, masking, accessible trigger |
+| `src/components/molecules/savings-rate-help-popover.test.tsx` | Static markup | Included/excluded formulas, arithmetic, zero-income notes, masking |
+| `src/components/templates/Dashboard.test.tsx` | Static markup | Dashboard card mode, toggle popover, unchanged totals, values-hidden output |
 
 Total: 46 tests, Vitest (node environment), `pnpm test:run` single run
 

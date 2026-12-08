@@ -5,9 +5,10 @@ Last updated: 2026-12-08
 
 ## Net savings debt toggle (2026-12-08)
 
-- **Phases 1–2: complete (2026-12-08); Phase 3 pending** — Phase 1 added debt net-savings calculation and client preference helper; Phase 2 integrated the persisted toggle and breakdown into `spendingStore`; 3/5 plan tasks complete.
-- Validation: Phase 2 store tests 17/17; full suite 48 files / 336 tests; type-check and lint passed.
-- Review: code review 9/10, no critical issues, 2 non-blocking test-hygiene warnings; merge risk low. Phase 1 follow-up remains: restricted `localStorage` property access can throw outside the helper's `try/catch`.
+- **Phases 1–3: complete (2026-12-08); 5/5 plan tasks complete.** Phase 1 added debt-aware Net Savings math and the client preference; Phase 2 integrated the toggle and breakdown in `spendingStore`; Phase 3 added dashboard popovers, wiring, and verification.
+- **Verification:** Phase 3 scoped tests 3 files / 16 passed; full suite 51 files / 352 passed; `pnpm type-check`, `pnpm lint`, and `pnpm build` passed (0 Phase 3 lint warnings).
+- **Approval/review:** User approved after Cycle 2 code review (9.5/10; 0 critical, 0 warnings) and merge-risk assessment (medium).
+- **Validation limit:** Live Radix popover interaction and visual theme/mobile checks were not exercised; browser backend unavailable. Restricted `localStorage` property access remains a Phase 1 follow-up outside the helper's `try/catch`.
 
 See [the implementation plan](../plans/261208-1435-net-savings-debt-toggle/plan.md).
 
