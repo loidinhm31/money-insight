@@ -1,6 +1,27 @@
 # Money Insight project roadmap
 
-Last updated: 2026-08-10
+Last updated: 2026-12-08
+
+## Quick transaction fill fixes (2026-12-08)
+
+- **Fix: in review; browser verification pending**
+  - Suggested amounts weight recent rows, so a changed recurring amount takes over once it repeats.
+  - Category pick fills amount and typed amount fills category; user input is never overwritten. Transfer-named categories are never suggested.
+  - Chips wrap; older and extra patterns sit under "More".
+  - Open follow-ups: browser smoke of the new behavior (the 2026-12-04 smoke predates it); no hook-level test for the debounce.
+
+## Quick transaction patterns (2026-12-04)
+
+- **Feature: complete on standalone app; host smoke pending**
+  - Add-mode form shows one-tap "Quick add" chips (max 6 expense / 4 income) learned in memory from the user's manual and CSV-imported transactions. Tap fills category, account, currency, note, and suggested amount; never date, direction, or submit. No new storage, Dexie version, or sync contract.
+  - Plan: `plans/261204-0437-money-insight-quick-transaction-patterns/plan.md` (repo root). Plan frontmatter still lists phases as Pending; implementation is in the submodule's 13 uncommitted files.
+  - Checks: 278/278 tests, tsc, lint (0 errors), prettier, both builds pass.
+  - Browser smoke on standalone app: chips for expense/income, tap fill, edit mode hides chips, transfer shows none, Tab/Enter, no horizontal scroll at 360px or 1280px.
+  - Perf at 2,000 rows: median 4.3ms, p95 6.0ms (target <5ms p95; p95 misses target).
+  - Open follow-ups:
+    - Host Shadow DOM, theme, and per-user isolation smoke: blocked on test credentials.
+    - In-dialog batch re-rank via `TransactionPage` (`closeOnSuccess=false`): not exercised.
+    - Accepted (review L2): chip active/stale state does not refresh across hour/day boundary while dialog stays open.
 
 ## Custom account-type value dashboard (2026-08-08)
 

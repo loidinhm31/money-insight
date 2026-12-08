@@ -500,6 +500,7 @@ flowchart TB
         IconPick["IconPicker"]
         StatCard["StatCard"]
         AccItem["AccountItem"]
+        QuickPick["QuickPatternChips"]
     end
 
     subgraph Atoms["atoms/"]
@@ -518,6 +519,7 @@ flowchart TB
     TxList --> TxItem
     TxItem --> CatIcon
     AddTx --> TxForm
+    TxForm --> QuickPick
     AddTx --> TransferForm
     CatSetup --> IconPick
     IconPick --> CatIcon
@@ -530,7 +532,7 @@ flowchart TB
     class AppShell tmpl
     class Dashboard,TxPage,Reports,Settings,CatSetup,AddTx,Login,Setup page
     class TxList,TxForm,TransferForm,PieChart,TrendChart,Bottleneck,AccountValue,AccountValueChart,AccountValueConfig,SyncInit,FileUp org
-    class TxItem,DatePick,IconPick,StatCard,AccItem mol
+    class TxItem,DatePick,IconPick,StatCard,AccItem,QuickPick mol
     class CatIcon,Button atom
 ```
 
@@ -658,6 +660,32 @@ flowchart TB
     Registry -->|Found| SVG["Render inline SVG"]
     Registry -->|Not found| WalletFallback["Render wallet SVG"]
 ```
+
+### Quick Transaction Patterns
+
+Pure, in-memory learner: no new table, Dexie version, sync contract, or stored state. `TransactionForm` derives patterns from `spendingStore.transactions` via `useMemo`, so per-user DB isolation and logout wipe apply unchanged.
+
+```mermaid
+flowchart LR
+    Store["spendingStore.transactions"] --> Derive["deriveQuickPatternGroups()"]
+    Derive --> Helper["getFormQuickPatterns()<br/>(add mode only)"]
+    Helper --> Chips["QuickPatternChips"]
+    Chips -->|"tap: getQuickPatternFormValues()"| Form["TransactionForm state"]
+    Form -->|"isQuickPatternActive()"| Chips
+    Store --> Fill["useTransactionQuickFill<br/>(add mode only)"]
+    Fill <-->|"category ↔ amount"| Form
+```
+
+- **Tap contract**: sets category, account, currency, note (`""` when pattern has none), and amount (blank when no suggestion); focuses and selects amount when filled. Never changes date or direction, never submits. Edit mode renders no chips.
+- **Eligibility**: `source` is `manual` or `csv_import`; excludes transfer legs (`transferId`), categories whose name contains "transfer" or "chuyển khoản", `excludeReport: true`, and balance adjustments. Expense `amount < 0` or income `amount > 0` matching `isExpense`. Category must exist with matching `isExpense` (strict; no legacy edit fallback); account must be active; currency in `SUPPORTED_CURRENCIES`; `date` must parse as `YYYY-MM-DD` within 365 days; newest 2,000 rows.
+- **Clustering**: base key category + account + currency (≥2 rows). Normalized-note sub-cluster needs ≥3 rows, else pooled back into base remainder (needs ≥2).
+- **Ranking**: score = Σ recency weight (half-life 30d expense / 90d income) × day-of-week × day-of-month × time-of-day boosts (max 1.35 × 1.5 × 1.25; time-of-day uses manual rows only). Sort by score, last-used date, id. Caps: 6 expense / 4 income primary chips, max 2 per category.
+- **More**: up to 12 further patterns sit behind a collapsed toggle: those past the primary cap, and those whose sibling (same category + account + currency) was used at least one half-life more recently.
+- **Suggested amount**: exact value when one amount has ≥40% recency-weighted share (≥2 rows), so a changed recurring amount takes over once it repeats; else recency-weighted median when IQR/median ≤ 0.15; else none. **Note**: most recent original-cased note when one normalized form covers ≥60%.
+- **Category → amount**: picking a category uses the same estimate over that category (rows of the selected account when ≥2, else all accounts).
+- **Amount → category**: 400 ms after typing, an exact amount fills the category that has ≥2 matching rows and ≥60% recency-weighted share.
+- **Ownership**: quick fill only writes empty or self-filled fields; switching expense/income clears self-filled category and amount.
+- **Tuning knob**: `QUICK_PATTERN_DEFAULTS` in `src/lib/transaction-quick-fill-suggestions.ts` (window, row cap, thresholds, half-lives, chip caps). Changing it alters output only; no migration.
 
 ## Platform Deployment Modes
 

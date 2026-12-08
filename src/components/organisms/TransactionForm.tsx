@@ -24,16 +24,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../atoms";
-import { DatePicker, FormField, SearchablePicker, type SearchablePickerOption } from "../molecules";
+import {
+  DatePicker,
+  FormField,
+  QuickPatternChips,
+  SearchablePicker,
+  type SearchablePickerOption,
+} from "../molecules";
 import {
   cn,
   formatCurrency,
   formatNumericInput,
   getTransactionBudgetWarning,
   parseNumericInput,
+  type QuickPattern,
 } from "../../lib";
 import { SUPPORTED_CURRENCIES } from "../../shared";
-import { useLastFormValues, useCategoryIcon } from "../../hooks";
+import {
+  useLastFormValues,
+  useCategoryIcon,
+  useTransactionQuickFill,
+} from "../../hooks";
 import {
   useBudgetStore,
   useCategoryGroupStore,
@@ -45,7 +56,13 @@ import type {
   Category,
   Account,
 } from "../../types";
-import { getAllowedCategories, isKnownCategory } from "./transaction-form-helpers";
+import {
+  getAllowedCategories,
+  getFormQuickPatterns,
+  getQuickPatternFormValues,
+  isKnownCategory,
+  isQuickPatternActive,
+} from "./transaction-form-helpers";
 
 interface BaseTransactionFormProps {
   onCancel: () => void;
@@ -99,6 +116,7 @@ export function TransactionForm(props: TransactionFormProps) {
   const { getIcon } = useCategoryIcon();
   // Ensures account is pre-filled only once per add-mode mount, after accounts load
   const accountPrefilledRef = useRef(false);
+  const amountInputRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [date, setDate] = useState<Date>(new Date());
@@ -125,9 +143,45 @@ export function TransactionForm(props: TransactionFormProps) {
     () => accounts.map((acc) => ({ value: acc.name, label: acc.name })),
     [accounts],
   );
+  const quickPatterns = useMemo(
+    () =>
+      getFormQuickPatterns(mode, {
+        transactions,
+        categories,
+        accounts,
+        isExpense,
+      }),
+    [mode, transactions, categories, accounts, isExpense],
+  );
+  const activePatternId = useMemo(
+    () =>
+      [...quickPatterns.primary, ...quickPatterns.more].find((pattern) =>
+        isQuickPatternActive(pattern, { category, account, currency, note }),
+      )?.id ?? null,
+    [quickPatterns, category, account, currency, note],
+  );
+  const {
+    handleCategoryChange,
+    handleAmountChange,
+    handleDirectionChange,
+    recordPatternFill,
+    resetQuickFill,
+  } = useTransactionQuickFill({
+    mode,
+    amount,
+    category,
+    account,
+    currency,
+    isExpense,
+    transactions,
+    categories,
+    setAmount,
+    setCategory,
+  });
 
   // Initialize form when transaction changes (edit mode)
   useEffect(() => {
+    resetQuickFill();
     if (mode === "edit" && transaction) {
       setDate(new Date(transaction.date));
       setAmount(formatNumericInput(String(Math.abs(transaction.amount))));
@@ -224,6 +278,7 @@ export function TransactionForm(props: TransactionFormProps) {
   }
 
   function resetForm() {
+    resetQuickFill();
     setDate(new Date());
     setAmount("");
     setIsExpense(true);
@@ -237,6 +292,23 @@ export function TransactionForm(props: TransactionFormProps) {
   function clearSubmitMessages() {
     setSubmitError(null);
     setSubmitSuccess(null);
+  }
+
+  function handleQuickPatternSelect(pattern: QuickPattern) {
+    const values = getQuickPatternFormValues(pattern);
+    clearSubmitMessages();
+    recordPatternFill(values.amount);
+    setCategory(values.category);
+    setAccount(values.account);
+    setCurrency(values.currency);
+    setNote(values.note);
+    setAmount(values.amount);
+    requestAnimationFrame(() => {
+      const el = amountInputRef.current;
+      if (!el) return;
+      el.focus();
+      if (values.amount) el.select();
+    });
   }
 
   function formatSuccessAmount(amountValue: number, currencyCode: string) {
@@ -387,7 +459,7 @@ export function TransactionForm(props: TransactionFormProps) {
                   "flex-1",
                   isExpense && "bg-red-600 hover:bg-red-700",
                 )}
-                onClick={() => { clearSubmitMessages(); setIsExpense(true); }}
+                onClick={() => { clearSubmitMessages(); handleDirectionChange(true); setIsExpense(true); }}
               >
                 Expense
               </Button>
@@ -398,11 +470,22 @@ export function TransactionForm(props: TransactionFormProps) {
                   "flex-1",
                   !isExpense && "bg-green-600 hover:bg-green-700",
                 )}
-                onClick={() => { clearSubmitMessages(); setIsExpense(false); }}
+                onClick={() => { clearSubmitMessages(); handleDirectionChange(false); setIsExpense(false); }}
               >
                 Income
               </Button>
             </div>
+
+            {mode === "add" && (
+              <QuickPatternChips
+                patterns={quickPatterns.primary}
+                morePatterns={quickPatterns.more}
+                activePatternId={activePatternId}
+                onSelect={handleQuickPatternSelect}
+                formatAmount={formatSuccessAmount}
+                getIcon={getIcon}
+              />
+            )}
 
             {/* Amount */}
             <FormField
@@ -413,12 +496,13 @@ export function TransactionForm(props: TransactionFormProps) {
             >
               <div className="flex gap-2">
                 <Input
+                  ref={amountInputRef}
                   type="text"
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => {
                     clearSubmitMessages();
-                    setAmount(formatNumericInput(e.target.value));
+                    handleAmountChange(e.target.value);
                   }}
                   placeholder="0"
                   className="flex-1"
@@ -453,7 +537,7 @@ export function TransactionForm(props: TransactionFormProps) {
                 value={category}
                 onChange={(value) => {
                   clearSubmitMessages();
-                  setCategory(value);
+                  handleCategoryChange(value);
                 }}
                 options={categoryOptions}
                 placeholder={isExpense ? "Search expense category" : "Search income category"}

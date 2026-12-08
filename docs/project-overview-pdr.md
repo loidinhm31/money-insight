@@ -25,6 +25,7 @@
 - **Balance adjustments**: Manual corrections for discrepancies (stored as special transactions)
 - **Soft delete**: Deleted records kept for 60 days (enables sync propagation)
 - **Transaction search**: On the Transactions page, locally filter the loaded list by account and keyword (matching transaction text, amount, or date); dashboard/report filters additionally support date range, account, category, amount range, and keyword.
+- **Quick add patterns**: Add mode shows up to 6 expense / 4 income one-tap chips learned in memory from the user's manual and CSV-imported transactions; tap fills category, account, currency, note, and suggested amount, never date, direction, or submit. Older or extra patterns sit under "More". Picking a category fills the amount and typing an amount fills the category, without overwriting user input; transfers are never suggested
 
 ### Account Management
 - **Multi-account**: Create/edit checking, savings, credit card, wallet accounts
@@ -199,9 +200,11 @@
 | 2026-03-13 | 1.0 | Initial PDR; features frozen for v1.0 |
 | 2026-05-22 | 1.1 | Added synced budget + notification event data layer to roadmap scope |
 | 2026-05-22 | 1.2 | Documented implemented budget calc + event rules |
+| 2026-12-04 | 1.3 | Added on-device quick transaction patterns (add-mode one-tap chips; no new storage or sync) |
+| 2026-12-08 | 1.4 | Quick patterns follow recent amounts; two-way category/amount fill; "More" group |
 
 ---
 
-**Last updated**: 2026-05-23
+**Last updated**: 2026-12-08
 **Owner**: Money Insight Team
 **Status**: Active (v1.0 development)
