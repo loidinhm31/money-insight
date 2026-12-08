@@ -10,7 +10,7 @@
 ## Overview
 
 - **Priority:** P2
-- **Status:** Pending
+- **Status:** Completed (2026-12-08)
 - **Effort:** 1h
 - **Summary:** Wire `source` propagation, client-persisted `includeDebtInNetSavings` state/actions, and derived `netSavingsBreakdown` into `useSpendingStore` so toggling recomputes only `statistics.netSavings`, `statistics.savingsRate`, and `netSavingsBreakdown`, and persists to `localStorage`.
 
@@ -139,7 +139,7 @@ useSpendingStore (src/stores/spendingStore.ts)
 ]
 ```
 
-- [ ] <!-- evcrate-task:integrate-debt-toggle-spending-store --> Integrate persisted Net Savings debt toggle and breakdown into `spendingStore`
+- [x] <!-- evcrate-task:integrate-debt-toggle-spending-store --> Integrate persisted Net Savings debt toggle and breakdown into `spendingStore`
 
 ## Success Criteria
 

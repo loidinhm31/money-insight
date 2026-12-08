@@ -123,7 +123,7 @@ money-insight/
 ### State Management
 | File | LOC | Purpose |
 |------|-----|---------|
-| `packages/ui/src/stores/spendingStore.ts` | - | Transactions, accounts, analysis, filters, UI state. Includes transfer CRUD, account updates, and `confirmCreditCardPayment` (per-account in-flight guard, atomic result insertion, idempotent already-confirmed handling). |
+| `src/stores/spendingStore.ts` | - | Transactions, accounts, filters, and derived analysis; preserves transaction `source` and exposes persisted debt inclusion, `netSavingsBreakdown`, and toggle actions. |
 | `packages/ui/src/stores/categoryGroupStore.ts` | 279 | Categories, groups, mappings, lookup map. Debounced 50ms triggerAnalysisRefresh(). |
 
 ### Core Components
@@ -181,7 +181,7 @@ money-insight/
 ### Tests
 | File | Tests | Purpose |
 |------|-------|---------|
-| `packages/ui/src/stores/spendingStore.test.ts` | initFromDatabase, updateTransfer | Zustand state mutations |
+| `src/stores/spendingStore.test.ts` | initFromDatabase, updateTransfer, 6 debt-toggle cases | Zustand state mutations; verifies debt inclusion, metric isolation, filtering, and localStorage persistence. |
 | `packages/ui/src/services/transferService.test.ts` | parseTransferNote, reconstructTransferParams | Transfer pair logic |
 | `packages/ui/src/services/balanceAdjustmentService.test.ts` | isAdjustmentTransaction, parseAdjustmentNote, getBalanceAtDate, createAdjustment, recalculateAdjustments | Balance adjustment logic |
 | `packages/ui/src/adapters/web/*.test.ts` | (if any) | Adapter tests |

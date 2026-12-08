@@ -5,9 +5,9 @@ Last updated: 2026-12-08
 
 ## Net savings debt toggle (2026-12-08)
 
-- **Phase 1: complete (2026-12-08); Phases 2–3 pending** — added debt net-savings calculation and client preference helper; 2/5 plan tasks complete.
-- Validation: 16/16 scoped tests, 330/330 full suite, type-check and lint passed. Review 9/10, no critical findings.
-- Non-blocking review warning: accessing a restricted `localStorage` property can throw outside the helper's `try/catch`; track as follow-up.
+- **Phases 1–2: complete (2026-12-08); Phase 3 pending** — Phase 1 added debt net-savings calculation and client preference helper; Phase 2 integrated the persisted toggle and breakdown into `spendingStore`; 3/5 plan tasks complete.
+- Validation: Phase 2 store tests 17/17; full suite 48 files / 336 tests; type-check and lint passed.
+- Review: code review 9/10, no critical issues, 2 non-blocking test-hygiene warnings; merge risk low. Phase 1 follow-up remains: restricted `localStorage` property access can throw outside the helper's `try/catch`.
 
 See [the implementation plan](../plans/261208-1435-net-savings-debt-toggle/plan.md).
 

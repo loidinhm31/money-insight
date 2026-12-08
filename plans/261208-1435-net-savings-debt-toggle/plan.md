@@ -12,7 +12,7 @@ created: 2026-12-08
 # Net Savings & Savings Rate Debt Toggle
 
 <!-- evcrate-progress:start -->
-Tasks: 2/5 completed; remaining: 3.
+Tasks: 3/5 completed; remaining: 2.
 <!-- evcrate-progress:end -->
 
 ## Overview
@@ -24,7 +24,7 @@ Add a `localStorage`-persisted toggle (default `true`) inside the Dashboard **Ne
 | # | Phase | Status | Effort | Link |
 |---|-------|--------|--------|------|
 | 1 | Pure Debt Net Savings Calculation & Client Preferences | Completed (2026-12-08) | 1.5h | [phase-01](./phase-01-debt-net-savings-calculation-and-preferences.md) |
-| 2 | Spending Store Integration | Pending | 1h | [phase-02](./phase-02-spending-store-integration.md) |
+| 2 | Spending Store Integration | Completed (2026-12-08) | 1h | [phase-02](./phase-02-spending-store-integration.md) |
 | 3 | Dashboard UI Popovers, Wiring & Full Verification | Pending | 1.5h | [phase-03](./phase-03-dashboard-ui-and-verification.md) |
 
 ## Preflight Contract

@@ -372,6 +372,7 @@ The account UI exposes statement/reminder settings only for `Credit Card` accoun
 `MoneyInsightAnalyzer.getStatistics(transactions?, options?)` defaults `includeDebtInNetSavings` to `true`; disabling it changes only `netSavings` and `savingsRate`, using non-debt income as the rate denominator while keeping `totalIncome`/`totalExpense` inclusive.
 
 The client-only preference uses localStorage key `money-insight:dashboard-net-savings-preferences`, defaults to `true`, and falls back to `true` for malformed or inaccessible storage. It is separate from the synced `dashboardPreferences` row.
+In `useSpendingStore`, `toProcessedTransaction()` preserves `source`; the store exposes `includeDebtInNetSavings`, `setIncludeDebtInNetSavings(include: boolean)`, `toggleIncludeDebtInNetSavings()`, and `netSavingsBreakdown`. The setter saves through this localStorage preference helper; refresh calculates statistics and the breakdown from filtered transactions, while `reset()` clears the breakdown and reloads the saved value.
 
 ### Budget Runtime Flow
 
