@@ -134,7 +134,7 @@ erDiagram
         number month "computed"
         string note
         string currency
-        string source "csv_import | manual | balance_adjustment | transfer | debt_settlement"
+        string source "csv_import | manual | balance_adjustment | transfer | debt_initialization | debt_settlement"
         string transferId FK "links paired transfer legs"
         number importBatchId FK
         number syncVersion
@@ -364,6 +364,14 @@ Credit-card reminders also reuse `notificationEvents`; no account-reminder table
 The account UI exposes statement/reminder settings only for `Credit Card` accounts. `nextPaymentDueDate` is derived as a date-only ISO value and displayed read-only. `calculateCreditCardStatement()` filters transactions inclusively from the cycle start through the derived issue date, and returns the total alert amount from that window. `getCreditCardPaymentDueStatus()` compares ISO dates against the user-local day and returns `upcoming`, `overdue`, `confirmed`, or `not-configured`; presentation never compares localized strings. Switching away from Credit Card or disabling reminders clears the reminder cycle fields.
 
 `AccountItem` shows the status/date and a per-card **Confirm payment** action. The accessible responsive dialog accepts a funding account, positive amount, payment date, and optional note. Funding choices are restricted to other accounts with the same currency. The amount defaults to the absolute negative card balance and must leave that balance at zero or above (the negative-balance gate); no confirmation is allowed for a non-negative balance or missing due cycle. The operation creates the existing paired transfer atomically, marks both legs `source: "transfer"`/`excludeReport: true`, records confirmation, and advances only that card's cycle. Duplicate submits are blocked per account; a repeated expected cycle is idempotent, while validation or persistence errors leave the dialog open for retry. On success, only the affected account and transfer pair are refreshed in Zustand state.
+
+### Debt-Aware Net Savings
+
+`ProcessedTransaction.source?` classifies `debt_initialization` / `debt_settlement` cash flows by source and income/expense, not category: initialization income/expense is Payable borrowing/Receivable lending; settlement expense/income is Payable repayment/Receivable collection. `calculateNetSavingsBreakdown()` computes this in one pass and reports Payable/Receivable flows and Net Savings with/without debt.
+
+`MoneyInsightAnalyzer.getStatistics(transactions?, options?)` defaults `includeDebtInNetSavings` to `true`; disabling it changes only `netSavings` and `savingsRate`, using non-debt income as the rate denominator while keeping `totalIncome`/`totalExpense` inclusive.
+
+The client-only preference uses localStorage key `money-insight:dashboard-net-savings-preferences`, defaults to `true`, and falls back to `true` for malformed or inaccessible storage. It is separate from the synced `dashboardPreferences` row.
 
 ### Budget Runtime Flow
 

@@ -23,6 +23,7 @@ export interface ProcessedTransaction extends MoneyLoverTransaction {
   year: number;
   month: number;
   monthName: string;
+  source?: TransactionSource;
 }
 
 // Category spending analysis

@@ -10,6 +10,7 @@ import type {
   MonthlyReport,
 } from "../types";
 import { matchesSearch } from ".";
+import { calculateNetSavingsBreakdown } from "./net-savings-debt";
 
 export class MoneyInsightAnalyzer {
   private transactions: ProcessedTransaction[];
@@ -292,11 +293,17 @@ export class MoneyInsightAnalyzer {
   }
 
   // Calculate statistics
-  getStatistics(transactions: ProcessedTransaction[] = this.transactions) {
+  getStatistics(
+    transactions: ProcessedTransaction[] = this.transactions,
+    options?: { includeDebtInNetSavings?: boolean },
+  ) {
+    const includeDebtInNetSavings = options?.includeDebtInNetSavings ?? true;
     const totalExpense = transactions.reduce((sum, t) => sum + t.expense, 0);
     const totalIncome = transactions.reduce((sum, t) => sum + t.income, 0);
-    const netSavings = totalIncome - totalExpense;
-    const savingsRate = totalIncome > 0 ? (netSavings / totalIncome) * 100 : 0;
+    const breakdown = calculateNetSavingsBreakdown(
+      transactions,
+      includeDebtInNetSavings,
+    );
 
     const expenseTransactions = transactions.filter((t) => t.expense > 0);
     const avgTransaction = totalExpense / expenseTransactions.length;
@@ -307,8 +314,8 @@ export class MoneyInsightAnalyzer {
     return {
       totalExpense,
       totalIncome,
-      netSavings,
-      savingsRate,
+      netSavings: breakdown.activeNetSavings,
+      savingsRate: breakdown.activeSavingsRate,
       avgTransaction,
       transactionCount: transactions.length,
       categoryCount: categories.size,

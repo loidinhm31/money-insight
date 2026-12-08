@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-08
 
+
+## Net savings debt toggle (2026-12-08)
+
+- **Phase 1: complete (2026-12-08); Phases 2–3 pending** — added debt net-savings calculation and client preference helper; 2/5 plan tasks complete.
+- Validation: 16/16 scoped tests, 330/330 full suite, type-check and lint passed. Review 9/10, no critical findings.
+- Non-blocking review warning: accessing a restricted `localStorage` property can throw outside the helper's `try/catch`; track as follow-up.
+
+See [the implementation plan](../plans/261208-1435-net-savings-debt-toggle/plan.md).
+
 ## Quick transaction fill fixes (2026-12-08)
 
 - **Fix: in review; browser verification pending**

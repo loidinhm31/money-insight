@@ -152,6 +152,10 @@ money-insight/
 | `src/lib/transaction-quick-pattern-scoring.ts` (104 LOC) | Recency decay, day-of-week / day-of-month / time-of-day boosts, note normalization, local ISO date parsing |
 | `src/lib/transaction-quick-pattern-estimation.ts` | Suggested amount (recency-weighted exact mode or tight-IQR weighted median, currency rounding) and suggested note (≥60% normalized-form share) |
 | `src/components/organisms/transaction-form-helpers.ts` | Quick-pattern helpers added: `getFormQuickPatterns` (add-mode gate), `getQuickPatternFormValues` (tap payload), `isQuickPatternActive`, `getSuggestedPatternAmount` |
+| `src/shared/types/index.ts` | `ProcessedTransaction.source?: TransactionSource`, including `debt_initialization` and `debt_settlement`. |
+| `src/lib/analysis.ts` | `MoneyInsightAnalyzer.getStatistics()` supports the optional debt-inclusion preference. |
+| `src/lib/net-savings-debt.ts` | One-pass Net Savings/Savings Rate breakdown with Payable and Receivable flows. |
+| `src/lib/dashboard-net-savings-preferences.ts` | Defensive localStorage helper for client-only debt-inclusion preference (default `true`). |
 
 ### Service Layer
 | File | Purpose |
