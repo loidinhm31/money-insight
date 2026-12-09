@@ -74,3 +74,16 @@ export {
   type AmountCategorySuggestionInput,
   type CategoryAmountSuggestionInput,
 } from "./transaction-quick-fill-suggestions";
+export {
+  calculateNetSavingsBreakdown,
+  isDebtTransactionSource,
+  type NetSavingsDebtBreakdown,
+  type NetSavingsTransactionInput,
+} from "./net-savings-debt";
+export {
+  DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
+  getDefaultDashboardNetSavingsPreferences,
+  loadDashboardNetSavingsPreferences,
+  saveDashboardNetSavingsPreferences,
+  type DashboardNetSavingsPreferences,
+} from "./dashboard-net-savings-preferences";

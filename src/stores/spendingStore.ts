@@ -17,9 +17,13 @@ import type {
 } from "../types";
 import {
   buildBudgetOverrunEvent,
+  calculateNetSavingsBreakdown,
+  loadDashboardNetSavingsPreferences,
   matchesSearch,
   MoneyInsightAnalyzer,
   previewBudgetUsageWithTransaction,
+  saveDashboardNetSavingsPreferences,
+  type NetSavingsDebtBreakdown,
 } from "../lib";
 import * as transactionService from "../services/transactionService";
 import * as accountService from "../services/accountService";
@@ -49,6 +53,7 @@ function toProcessedTransaction(tx: Transaction): ProcessedTransaction {
     year: tx.year,
     month: tx.month,
     monthName: new Date(tx.date).toLocaleString("default", { month: "long" }),
+    source: tx.source,
   };
 }
 
@@ -181,6 +186,7 @@ interface SpendingStore {
 
   // Cached analysis
   statistics: Statistics | null;
+  netSavingsBreakdown: NetSavingsDebtBreakdown | null;
   filteredTransactions: Transaction[];
   categorySpending: CategorySpending[];
   monthlyAnalysis: MonthlyAnalysis[];
@@ -199,6 +205,7 @@ interface SpendingStore {
   error: string | null;
   isDbReady: boolean;
   valuesHidden: boolean;
+  includeDebtInNetSavings: boolean;
 
   // Actions
   initFromDatabase: () => Promise<void>;
@@ -218,6 +225,8 @@ interface SpendingStore {
   refreshAnalysis: () => void;
   reset: () => void;
   toggleValuesHidden: () => void;
+  setIncludeDebtInNetSavings: (include: boolean) => void;
+  toggleIncludeDebtInNetSavings: () => void;
 
   // Account actions
   addAccount: (account: NewAccount) => Promise<Account>;
@@ -261,6 +270,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
   analyzer: null,
   filter: initialFilter,
   statistics: null,
+  netSavingsBreakdown: null,
   filteredTransactions: [],
   categorySpending: [],
   monthlyAnalysis: [],
@@ -275,6 +285,8 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
   error: null,
   isDbReady: false,
   valuesHidden: false,
+  includeDebtInNetSavings:
+    loadDashboardNetSavingsPreferences().includeDebtInNetSavings,
 
   // Initialize from database
   initFromDatabase: async () => {
@@ -553,14 +565,26 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
 
   // Refresh all analysis
   refreshAnalysis: () => {
-    const { analyzer, filter, transactions, accounts } = get();
+    const {
+      analyzer,
+      filter,
+      transactions,
+      accounts,
+      includeDebtInNetSavings,
+    } = get();
     if (!analyzer) return;
 
     set({ isLoading: true });
 
     try {
       const filteredProcessed = analyzer.filterTransactions(filter);
-      const statistics = analyzer.getStatistics(filteredProcessed);
+      const statistics = analyzer.getStatistics(filteredProcessed, {
+        includeDebtInNetSavings,
+      });
+      const netSavingsBreakdown = calculateNetSavingsBreakdown(
+        filteredProcessed,
+        includeDebtInNetSavings,
+      );
 
       // Get category lookup map from category group store
       const { lookupMap } = useCategoryGroupStore.getState();
@@ -648,6 +672,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
 
       set({
         statistics,
+        netSavingsBreakdown,
         filteredTransactions,
         categorySpending,
         monthlyAnalysis,
@@ -675,6 +700,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
       analyzer: null,
       filter: initialFilter,
       statistics: null,
+      netSavingsBreakdown: null,
       filteredTransactions: [],
       categorySpending: [],
       monthlyAnalysis: [],
@@ -688,12 +714,26 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
       isLoading: false,
       error: null,
       isDbReady: false,
+      includeDebtInNetSavings:
+        loadDashboardNetSavingsPreferences().includeDebtInNetSavings,
     });
   },
 
   // Toggle values visibility
   toggleValuesHidden: () => {
     set((state) => ({ valuesHidden: !state.valuesHidden }));
+  },
+
+  // Set whether debt transactions count toward Net Savings & Savings Rate (client-only persistence)
+  setIncludeDebtInNetSavings: (include) => {
+    saveDashboardNetSavingsPreferences({ includeDebtInNetSavings: include });
+    set({ includeDebtInNetSavings: include });
+    get().refreshAnalysis();
+  },
+
+  // Toggle whether debt transactions count toward Net Savings & Savings Rate
+  toggleIncludeDebtInNetSavings: () => {
+    get().setIncludeDebtInNetSavings(!get().includeDebtInNetSavings);
   },
 
   // Add a new account

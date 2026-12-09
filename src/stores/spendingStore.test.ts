@@ -1,11 +1,14 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type {
   Account,
   Budget,
   NotificationEvent,
   Transaction,
 } from "../types";
-import { MoneyInsightAnalyzer } from "../lib";
+import {
+  DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
+  MoneyInsightAnalyzer,
+} from "../lib";
 import {
   setTransactionService,
   setAccountService,
@@ -991,5 +994,461 @@ describe("spendingStore.refreshAnalysis", () => {
         totalExpense: 0,
       },
     ]);
+  });
+});
+
+function createStorageMock(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear() {
+      store.clear();
+    },
+    getItem(key) {
+      return store.get(key) ?? null;
+    },
+    key(index) {
+      return Array.from(store.keys())[index] ?? null;
+    },
+    removeItem(key) {
+      store.delete(key);
+    },
+    setItem(key, value) {
+      store.set(key, value);
+    },
+  };
+}
+
+function seedDebtToggleServices(
+  transactions: Transaction[],
+  accounts: Account[] = [
+    {
+      id: "acc-cash",
+      name: "Cash",
+      initialBalance: 0,
+      currency: "VND",
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+      syncVersion: 1,
+      syncedAt: null,
+    },
+  ],
+) {
+  setTransactionService({
+    getTransactions: vi.fn().mockResolvedValue(transactions),
+    addTransaction: vi.fn(),
+    updateTransaction: vi.fn(),
+    deleteTransaction: vi.fn(),
+    importTransactions: vi.fn(),
+    createTransfer: vi.fn(),
+    updateTransfer: vi.fn(),
+    deleteTransfer: vi.fn(),
+    getTransferPair: vi.fn(),
+  });
+  setAccountService({
+    getAccounts: vi.fn().mockResolvedValue(accounts),
+    addAccount: vi.fn(),
+    updateAccount: vi.fn(),
+    deleteAccount: vi.fn(),
+    confirmCreditCardPayment: vi.fn(),
+  });
+  setCategoryGroupService({
+    getCategoryGroups: vi.fn().mockResolvedValue([]),
+    getCategoryGroup: vi.fn(),
+    addCategoryGroup: vi.fn(),
+    updateCategoryGroup: vi.fn(),
+    deleteCategoryGroup: vi.fn(),
+    getCategoryMappings: vi.fn().mockResolvedValue([]),
+    getMappingsForGroup: vi.fn(),
+    mapSubCategory: vi.fn(),
+    unmapSubCategory: vi.fn(),
+    buildCategoryLookup: vi.fn(),
+  });
+  setCategoryService({
+    getCategories: vi.fn().mockResolvedValue([]),
+    addCategory: vi.fn(),
+    updateCategory: vi.fn(),
+    deleteCategory: vi.fn(),
+    renameCategory: vi.fn(),
+  });
+}
+
+describe("spendingStore net savings debt toggle", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", createStorageMock());
+    localStorage.clear();
+    resetServices();
+    useCategoryGroupStore.setState({
+      categories: [],
+      groups: [],
+      mappings: [],
+      lookupMap: new Map(),
+      isLoaded: true,
+      isLoading: false,
+      error: null,
+    });
+    useSpendingStore.getState().reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("defaults includeDebtInNetSavings to true and counts Payable + Receivable flows", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-salary",
+        amount: 2000,
+        income: 2000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-food",
+        amount: -800,
+        income: 0,
+        expense: 800,
+        category: "Food",
+        source: "manual",
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-pay-init",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-12-03",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-pay-settle",
+        amount: -250,
+        income: 0,
+        expense: 250,
+        category: "Debt Payment",
+        source: "debt_settlement",
+        date: "2026-12-04",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-rec-init",
+        amount: -600,
+        income: 0,
+        expense: 600,
+        category: "Debt Lent",
+        source: "debt_initialization",
+        date: "2026-12-05",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-rec-settle",
+        amount: 150,
+        income: 150,
+        expense: 0,
+        category: "Debt Collection",
+        source: "debt_settlement",
+        date: "2026-12-06",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    const state = useSpendingStore.getState();
+
+    expect(state.includeDebtInNetSavings).toBe(true);
+    expect(state.statistics?.totalIncome).toBe(3150);
+    expect(state.statistics?.totalExpense).toBe(1650);
+    expect(state.statistics?.netSavings).toBe(1500);
+    expect(state.statistics?.savingsRate).toBeCloseTo((1500 / 3150) * 100, 5);
+    expect(state.netSavingsBreakdown?.payableNetFlow).toBe(750);
+    expect(state.netSavingsBreakdown?.receivableNetFlow).toBe(-450);
+    expect(state.netSavingsBreakdown?.debtNetImpact).toBe(300);
+  });
+
+  it("toggling OFF updates only netSavings, savingsRate, and netSavingsBreakdown", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-salary",
+        amount: 2000,
+        income: 2000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-food",
+        amount: -800,
+        income: 0,
+        expense: 800,
+        category: "Food",
+        source: "manual",
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-pay-init",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-12-03",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-rec-init",
+        amount: -500,
+        income: 0,
+        expense: 500,
+        category: "Debt Lent",
+        source: "debt_initialization",
+        date: "2026-12-04",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    const before = useSpendingStore.getState();
+
+    useSpendingStore.getState().toggleIncludeDebtInNetSavings();
+    const after = useSpendingStore.getState();
+
+    expect(after.includeDebtInNetSavings).toBe(false);
+    expect(after.statistics?.netSavings).toBe(1200);
+    expect(after.statistics?.savingsRate).toBe(60);
+    expect(after.statistics?.totalIncome).toBe(before.statistics?.totalIncome);
+    expect(after.statistics?.totalExpense).toBe(before.statistics?.totalExpense);
+    expect(after.monthlyAnalysis).toEqual(before.monthlyAnalysis);
+    expect(after.yearlyAnalysis).toEqual(before.yearlyAnalysis);
+    expect(after.categorySpending).toEqual(before.categorySpending);
+    expect(after.bottlenecks).toEqual(before.bottlenecks);
+    expect(after.walletBalances).toEqual(before.walletBalances);
+    expect(after.filteredTransactions).toEqual(before.filteredTransactions);
+    expect(after.netSavingsBreakdown).toEqual({
+      includeDebtInNetSavings: false,
+      payableNetFlow: 1000,
+      receivableNetFlow: -500,
+      debtNetImpact: 500,
+      debtIncome: 1000,
+      debtExpense: 500,
+      nonDebtIncome: 2000,
+      nonDebtExpense: 800,
+      netSavingsWithDebt: 1700,
+      netSavingsWithoutDebt: 1200,
+      activeNetSavings: 1200,
+      savingsRateIncomeBase: 2000,
+      activeSavingsRate: 60,
+      debtTransactionCount: 2,
+    });
+  });
+
+  it("persists toggle state in localStorage and restores it across reset and initFromDatabase", async () => {
+    const txs = [
+      makeBudgetTransaction({
+        id: "tx-salary",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-debt",
+        amount: 500,
+        income: 500,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ];
+    seedDebtToggleServices(txs);
+
+    await useSpendingStore.getState().initFromDatabase();
+    useSpendingStore.getState().setIncludeDebtInNetSavings(false);
+
+    expect(
+      localStorage.getItem(DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY),
+    ).toBe(JSON.stringify({ includeDebtInNetSavings: false }));
+
+    useSpendingStore.getState().reset();
+    expect(useSpendingStore.getState().includeDebtInNetSavings).toBe(false);
+    expect(useSpendingStore.getState().netSavingsBreakdown).toBeNull();
+
+    seedDebtToggleServices(txs);
+    await useSpendingStore.getState().initFromDatabase();
+
+    expect(useSpendingStore.getState().includeDebtInNetSavings).toBe(false);
+    expect(useSpendingStore.getState().statistics?.netSavings).toBe(1000);
+    expect(useSpendingStore.getState().statistics?.savingsRate).toBe(100);
+  });
+
+  it("applies date-range filter to netSavingsBreakdown and filtered Net Savings", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-nov-debt",
+        amount: 5000,
+        income: 5000,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-11-10",
+        yearMonth: "2026-11",
+        year: 2026,
+        month: 11,
+      }),
+      makeBudgetTransaction({
+        id: "tx-dec-inc",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-05",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-dec-debt",
+        amount: -300,
+        income: 0,
+        expense: 300,
+        category: "Debt Lent",
+        source: "debt_initialization",
+        date: "2026-12-06",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    useSpendingStore.getState().setFilter({
+      dateRange: {
+        startDate: new Date("2026-12-01T00:00:00.000Z"),
+        endDate: new Date("2026-12-31T23:59:59.999Z"),
+      },
+    });
+
+    expect(useSpendingStore.getState().statistics?.netSavings).toBe(700);
+    expect(useSpendingStore.getState().netSavingsBreakdown?.debtNetImpact).toBe(
+      -300,
+    );
+
+    useSpendingStore.getState().setIncludeDebtInNetSavings(false);
+    expect(useSpendingStore.getState().statistics?.netSavings).toBe(1000);
+    expect(useSpendingStore.getState().statistics?.savingsRate).toBe(100);
+  });
+
+  it("does not count excludeReport debt transactions in ON or OFF breakdown", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-inc",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-excluded-debt",
+        amount: 900,
+        income: 900,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        excludeReport: true,
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    const state = useSpendingStore.getState();
+
+    expect(state.statistics?.netSavings).toBe(1000);
+    expect(state.netSavingsBreakdown?.debtTransactionCount).toBe(0);
+    expect(state.netSavingsBreakdown?.debtNetImpact).toBe(0);
+  });
+
+  it("returns savingsRate 0 when OFF and nonDebtIncome is 0 despite debt income", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-exp",
+        amount: -200,
+        income: 0,
+        expense: 200,
+        category: "Food",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-debt-inc",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    expect(useSpendingStore.getState().statistics?.savingsRate).toBe(80);
+
+    useSpendingStore.getState().setIncludeDebtInNetSavings(false);
+    expect(useSpendingStore.getState().statistics?.netSavings).toBe(-200);
+    expect(useSpendingStore.getState().statistics?.savingsRate).toBe(0);
   });
 });

@@ -27,14 +27,17 @@ export function DashboardPage() {
     walletBalances,
     currentMonthReport,
     statistics,
+    netSavingsBreakdown,
     filter,
     isDbReady,
     valuesHidden,
+    includeDebtInNetSavings,
     importFromCSV,
     addTransaction,
     setFilter,
     clearFilter,
     toggleValuesHidden,
+    setIncludeDebtInNetSavings,
   } = useSpendingStore();
   const {
     selectedAccountTypes,
@@ -180,6 +183,9 @@ export function DashboardPage() {
       onFilterClear={clearFilter}
       valuesHidden={valuesHidden}
       onToggleValuesHidden={toggleValuesHidden}
+      includeDebtInNetSavings={includeDebtInNetSavings}
+      netSavingsBreakdown={netSavingsBreakdown}
+      onToggleIncludeDebtInNetSavings={setIncludeDebtInNetSavings}
     />
   );
 }
