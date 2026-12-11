@@ -136,9 +136,11 @@ money-insight/
 | `packages/ui/src/components/organisms/account-payment-confirmation-dialog.tsx` | - | Accessible responsive Credit Card payment dialog; same-currency funding filter, clearing-amount default/validation, date and note, retryable errors. |
 | `packages/ui/src/components/organisms/GroupedTransactionList.tsx` | 242 | Transaction list grouped by date, with item actions |
 | `packages/ui/src/components/pages/CategorySetupPage.tsx` | 1149 | Category groups + mappings UI, icon picker |
-| `src/components/pages/DashboardPage.tsx` | - | Dashboard filters/analytics; connects the spending-store Net Savings debt preference and breakdown to `Dashboard`. |
-| `src/components/templates/Dashboard.tsx` | - | Dashboard stat cards; optional debt preference/breakdown props, Net Savings toggle popover, and Savings Rate formula help. |
-| `src/components/molecules/net-savings-debt-popover.tsx` | - | Debt inclusion checkbox, Payable/Receivable and Net Savings breakdown, masked values, subtitle formatting. |
+| `src/components/pages/DashboardPage.tsx` | - | Dashboard filters/analytics; connects spending-store Net Savings and Total Balance debt preferences/breakdowns to `Dashboard`. |
+| `src/components/templates/Dashboard.tsx` | - | Dashboard stat & wallet cards; Net Savings and Total Balance debt toggle popovers and Savings Rate formula help. |
+| `src/components/molecules/debt-breakdown-popover.tsx` | - | Shared accessible debt toggle popover, Payable/Receivable breakdown rows, masked values, and subtitle formatting. |
+| `src/components/molecules/net-savings-debt-popover.tsx` | - | Net Savings debt inclusion popover wrapper and subtitle helper. |
+| `src/components/molecules/total-balance-debt-popover.tsx` | - | Total Balance debt inclusion popover wrapper and subtitle helper (per-wallet rows stay actual cash). |
 | `src/components/molecules/savings-rate-help-popover.tsx` | - | Mode-aware Savings Rate formula and current-period arithmetic; omits arithmetic when values are hidden. |
 | `packages/ui/src/components/organisms/ReportsSection.tsx` | 262 | Monthly reports with single-pass useMemo partition |
 
@@ -158,7 +160,10 @@ money-insight/
 | `src/shared/types/index.ts` | `ProcessedTransaction.source?: TransactionSource`, including `debt_initialization` and `debt_settlement`. |
 | `src/lib/analysis.ts` | `MoneyInsightAnalyzer.getStatistics()` supports the optional debt-inclusion preference. |
 | `src/lib/net-savings-debt.ts` | One-pass Net Savings/Savings Rate breakdown with Payable and Receivable flows. |
-| `src/lib/dashboard-net-savings-preferences.ts` | Defensive localStorage helper for client-only debt-inclusion preference (default `true`). |
+| `src/lib/total-balance-debt.ts` | All-time Total Balance breakdown with and without Payable/Receivable debt cashflows. |
+| `src/lib/client-preference-storage.ts` | Shared defensive `localStorage` boolean loader/saver (`try/catch` guarded). |
+| `src/lib/dashboard-net-savings-preferences.ts` | Client-only Net Savings debt-inclusion preference (`money-insight:dashboard-net-savings-preferences`, default `true`). |
+| `src/lib/dashboard-balance-preferences.ts` | Client-only Total Balance debt-inclusion preference (`money-insight:dashboard-balance-preferences`, default `true`). |
 
 ### Service Layer
 | File | Purpose |

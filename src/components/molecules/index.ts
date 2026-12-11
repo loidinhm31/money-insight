@@ -45,3 +45,9 @@ export {
   SavingsRateHelpPopoverBody,
   type SavingsRateHelpPopoverProps,
 } from "./savings-rate-help-popover";
+export {
+  formatTotalBalanceSubtitle,
+  TotalBalanceDebtPopover,
+  TotalBalanceDebtPopoverBody,
+  type TotalBalanceDebtPopoverProps,
+} from "./total-balance-debt-popover";
