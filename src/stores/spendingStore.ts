@@ -18,12 +18,16 @@ import type {
 import {
   buildBudgetOverrunEvent,
   calculateNetSavingsBreakdown,
+  calculateTotalBalanceBreakdown,
+  loadDashboardBalancePreferences,
   loadDashboardNetSavingsPreferences,
   matchesSearch,
   MoneyInsightAnalyzer,
   previewBudgetUsageWithTransaction,
+  saveDashboardBalancePreferences,
   saveDashboardNetSavingsPreferences,
   type NetSavingsDebtBreakdown,
+  type TotalBalanceDebtBreakdown,
 } from "../lib";
 import * as transactionService from "../services/transactionService";
 import * as accountService from "../services/accountService";
@@ -187,6 +191,7 @@ interface SpendingStore {
   // Cached analysis
   statistics: Statistics | null;
   netSavingsBreakdown: NetSavingsDebtBreakdown | null;
+  totalBalanceBreakdown: TotalBalanceDebtBreakdown | null;
   filteredTransactions: Transaction[];
   categorySpending: CategorySpending[];
   monthlyAnalysis: MonthlyAnalysis[];
@@ -206,6 +211,7 @@ interface SpendingStore {
   isDbReady: boolean;
   valuesHidden: boolean;
   includeDebtInNetSavings: boolean;
+  includeDebtInTotalBalance: boolean;
 
   // Actions
   initFromDatabase: () => Promise<void>;
@@ -227,6 +233,8 @@ interface SpendingStore {
   toggleValuesHidden: () => void;
   setIncludeDebtInNetSavings: (include: boolean) => void;
   toggleIncludeDebtInNetSavings: () => void;
+  setIncludeDebtInTotalBalance: (include: boolean) => void;
+  toggleIncludeDebtInTotalBalance: () => void;
 
   // Account actions
   addAccount: (account: NewAccount) => Promise<Account>;
@@ -271,6 +279,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
   filter: initialFilter,
   statistics: null,
   netSavingsBreakdown: null,
+  totalBalanceBreakdown: null,
   filteredTransactions: [],
   categorySpending: [],
   monthlyAnalysis: [],
@@ -287,6 +296,8 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
   valuesHidden: false,
   includeDebtInNetSavings:
     loadDashboardNetSavingsPreferences().includeDebtInNetSavings,
+  includeDebtInTotalBalance:
+    loadDashboardBalancePreferences().includeDebtInTotalBalance,
 
   // Initialize from database
   initFromDatabase: async () => {
@@ -571,6 +582,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
       transactions,
       accounts,
       includeDebtInNetSavings,
+      includeDebtInTotalBalance,
     } = get();
     if (!analyzer) return;
 
@@ -667,12 +679,19 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
         }))
         .sort((a, b) => b.balance - a.balance);
 
+      const totalBalanceBreakdown = calculateTotalBalanceBreakdown(
+        walletBalances,
+        transactions,
+        includeDebtInTotalBalance,
+      );
+
       // Calculate current month report
       const currentMonthReport = analyzer.getMonthlyReport();
 
       set({
         statistics,
         netSavingsBreakdown,
+        totalBalanceBreakdown,
         filteredTransactions,
         categorySpending,
         monthlyAnalysis,
@@ -701,6 +720,7 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
       filter: initialFilter,
       statistics: null,
       netSavingsBreakdown: null,
+      totalBalanceBreakdown: null,
       filteredTransactions: [],
       categorySpending: [],
       monthlyAnalysis: [],
@@ -716,6 +736,8 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
       isDbReady: false,
       includeDebtInNetSavings:
         loadDashboardNetSavingsPreferences().includeDebtInNetSavings,
+      includeDebtInTotalBalance:
+        loadDashboardBalancePreferences().includeDebtInTotalBalance,
     });
   },
 
@@ -734,6 +756,18 @@ export const useSpendingStore = create<SpendingStore>()((set, get) => ({
   // Toggle whether debt transactions count toward Net Savings & Savings Rate
   toggleIncludeDebtInNetSavings: () => {
     get().setIncludeDebtInNetSavings(!get().includeDebtInNetSavings);
+  },
+
+  // Set whether debt cashflows count toward Total Balance (client-only persistence)
+  setIncludeDebtInTotalBalance: (include) => {
+    saveDashboardBalancePreferences({ includeDebtInTotalBalance: include });
+    set({ includeDebtInTotalBalance: include });
+    get().refreshAnalysis();
+  },
+
+  // Toggle whether debt cashflows count toward Total Balance
+  toggleIncludeDebtInTotalBalance: () => {
+    get().setIncludeDebtInTotalBalance(!get().includeDebtInTotalBalance);
   },
 
   // Add a new account

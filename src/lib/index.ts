@@ -87,3 +87,14 @@ export {
   saveDashboardNetSavingsPreferences,
   type DashboardNetSavingsPreferences,
 } from "./dashboard-net-savings-preferences";
+export {
+  DASHBOARD_BALANCE_PREFERENCES_STORAGE_KEY,
+  getDefaultDashboardBalancePreferences,
+  loadDashboardBalancePreferences,
+  saveDashboardBalancePreferences,
+  type DashboardBalancePreferences,
+} from "./dashboard-balance-preferences";
+export {
+  calculateTotalBalanceBreakdown,
+  type TotalBalanceDebtBreakdown,
+} from "./total-balance-debt";

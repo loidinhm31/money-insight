@@ -6,6 +6,7 @@ import type {
   Transaction,
 } from "../types";
 import {
+  DASHBOARD_BALANCE_PREFERENCES_STORAGE_KEY,
   DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
   MoneyInsightAnalyzer,
 } from "../lib";
@@ -1450,5 +1451,201 @@ describe("spendingStore net savings debt toggle", () => {
     useSpendingStore.getState().setIncludeDebtInNetSavings(false);
     expect(useSpendingStore.getState().statistics?.netSavings).toBe(-200);
     expect(useSpendingStore.getState().statistics?.savingsRate).toBe(0);
+  });
+});
+
+describe("spendingStore total balance debt toggle", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", createStorageMock());
+    localStorage.clear();
+    resetServices();
+    useCategoryGroupStore.setState({
+      categories: [],
+      groups: [],
+      mappings: [],
+      lookupMap: new Map(),
+      isLoaded: true,
+      isLoading: false,
+      error: null,
+    });
+    useSpendingStore.getState().reset();
+  });
+
+  afterEach(() => {
+    useSpendingStore.getState().reset();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("defaults includeDebtInTotalBalance to true and keeps per-wallet balances unchanged when toggled OFF", async () => {
+    seedDebtToggleServices(
+      [
+        makeBudgetTransaction({
+          id: "tx-salary",
+          amount: 2000,
+          income: 2000,
+          expense: 0,
+          category: "Salary",
+          source: "manual",
+          date: "2026-12-01",
+          yearMonth: "2026-12",
+          year: 2026,
+          month: 12,
+        }),
+        makeBudgetTransaction({
+          id: "tx-pay-init",
+          amount: 1000,
+          income: 1000,
+          expense: 0,
+          category: "Debt Borrowed",
+          source: "debt_initialization",
+          date: "2026-12-03",
+          yearMonth: "2026-12",
+          year: 2026,
+          month: 12,
+        }),
+        makeBudgetTransaction({
+          id: "tx-rec-init",
+          amount: -400,
+          income: 0,
+          expense: 400,
+          category: "Debt Lent",
+          source: "debt_initialization",
+          date: "2026-12-04",
+          yearMonth: "2026-12",
+          year: 2026,
+          month: 12,
+        }),
+      ],
+      [
+        {
+          id: "acc-cash",
+          name: "Cash",
+          initialBalance: 500,
+          currency: "VND",
+          createdAt: "2026-12-01T00:00:00Z",
+          updatedAt: "2026-12-01T00:00:00Z",
+          syncVersion: 1,
+          syncedAt: null,
+        },
+      ],
+    );
+
+    await useSpendingStore.getState().initFromDatabase();
+    const before = useSpendingStore.getState();
+
+    expect(before.includeDebtInTotalBalance).toBe(true);
+    expect(before.totalBalanceBreakdown).toEqual({
+      includeDebtInTotalBalance: true,
+      totalBalanceWithDebt: 3100,
+      totalBalanceWithoutDebt: 2500,
+      activeTotalBalance: 3100,
+      payableNetFlow: 1000,
+      receivableNetFlow: -400,
+      debtNetImpact: 600,
+      debtTransactionCount: 2,
+    });
+
+    useSpendingStore.getState().toggleIncludeDebtInTotalBalance();
+    const after = useSpendingStore.getState();
+
+    expect(after.includeDebtInTotalBalance).toBe(false);
+    expect(after.totalBalanceBreakdown?.activeTotalBalance).toBe(2500);
+    expect(after.walletBalances).toEqual(before.walletBalances);
+    expect(after.statistics).toEqual(before.statistics);
+    expect(after.includeDebtInNetSavings).toBe(true);
+  });
+
+  it("computes totalBalanceBreakdown across all dates even when a date-range filter is active", async () => {
+    seedDebtToggleServices([
+      makeBudgetTransaction({
+        id: "tx-nov-debt",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-11-10",
+        yearMonth: "2026-11",
+        year: 2026,
+        month: 11,
+      }),
+      makeBudgetTransaction({
+        id: "tx-dec-sal",
+        amount: 500,
+        income: 500,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-05",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ]);
+
+    await useSpendingStore.getState().initFromDatabase();
+    useSpendingStore.getState().setFilter({
+      dateRange: {
+        startDate: new Date("2026-12-01T00:00:00.000Z"),
+        endDate: new Date("2026-12-31T23:59:59.999Z"),
+      },
+    });
+    useSpendingStore.getState().setIncludeDebtInTotalBalance(false);
+
+    const state = useSpendingStore.getState();
+    expect(state.totalBalanceBreakdown?.totalBalanceWithDebt).toBe(1500);
+    expect(state.totalBalanceBreakdown?.debtNetImpact).toBe(1000);
+    expect(state.totalBalanceBreakdown?.activeTotalBalance).toBe(500);
+    expect(state.netSavingsBreakdown?.debtTransactionCount).toBe(0);
+  });
+
+  it("persists includeDebtInTotalBalance in localStorage independently across reset", async () => {
+    const txs = [
+      makeBudgetTransaction({
+        id: "tx-sal",
+        amount: 1000,
+        income: 1000,
+        expense: 0,
+        category: "Salary",
+        source: "manual",
+        date: "2026-12-01",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+      makeBudgetTransaction({
+        id: "tx-debt",
+        amount: 400,
+        income: 400,
+        expense: 0,
+        category: "Debt Borrowed",
+        source: "debt_initialization",
+        date: "2026-12-02",
+        yearMonth: "2026-12",
+        year: 2026,
+        month: 12,
+      }),
+    ];
+    seedDebtToggleServices(txs);
+
+    await useSpendingStore.getState().initFromDatabase();
+    useSpendingStore.getState().setIncludeDebtInTotalBalance(false);
+
+    expect(localStorage.getItem(DASHBOARD_BALANCE_PREFERENCES_STORAGE_KEY)).toBe(
+      JSON.stringify({ includeDebtInTotalBalance: false }),
+    );
+    expect(
+      localStorage.getItem(DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY),
+    ).toBeNull();
+
+    useSpendingStore.getState().reset();
+    expect(useSpendingStore.getState().includeDebtInTotalBalance).toBe(false);
+
+    seedDebtToggleServices(txs);
+    await useSpendingStore.getState().initFromDatabase();
+    expect(useSpendingStore.getState().totalBalanceBreakdown?.activeTotalBalance).toBe(
+      1000,
+    );
   });
 });

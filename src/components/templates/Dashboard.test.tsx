@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { formatCurrency, type NetSavingsDebtBreakdown } from "../../lib";
+import {
+  formatCurrency,
+  type NetSavingsDebtBreakdown,
+  type TotalBalanceDebtBreakdown,
+} from "../../lib";
 import type { Transaction } from "../../types";
 import { Dashboard, type DashboardProps } from "./Dashboard";
 
@@ -173,5 +177,101 @@ describe("Dashboard Net Savings debt toggle rendering", () => {
     expect(markup).not.toContain("45.8%");
     expect(markup).not.toContain("6.500.000");
     expect(markup).not.toContain("12.000.000");
+  });
+
+  it("renders Wallet Balances Total Balance with debt toggle ON/OFF and per-wallet accordion summary", () => {
+    const walletBalances = [
+      {
+        account: "Cash",
+        balance: 8_500_000,
+        totalIncome: 14_000_000,
+        totalExpense: 5_500_000,
+      },
+    ];
+    const totalBalanceOn: TotalBalanceDebtBreakdown = {
+      includeDebtInTotalBalance: true,
+      totalBalanceWithDebt: 8_500_000,
+      totalBalanceWithoutDebt: 7_000_000,
+      activeTotalBalance: 8_500_000,
+      payableNetFlow: 2_000_000,
+      receivableNetFlow: -500_000,
+      debtNetImpact: 1_500_000,
+      debtTransactionCount: 2,
+    };
+    const totalBalanceOff: TotalBalanceDebtBreakdown = {
+      ...totalBalanceOn,
+      includeDebtInTotalBalance: false,
+      activeTotalBalance: 7_000_000,
+    };
+
+    const onMarkup = renderToStaticMarkup(
+      <Dashboard
+        {...baseProps}
+        walletBalances={walletBalances}
+        includeDebtInTotalBalance
+        totalBalanceBreakdown={totalBalanceOn}
+      />,
+    );
+    const offMarkup = renderToStaticMarkup(
+      <Dashboard
+        {...baseProps}
+        walletBalances={walletBalances}
+        includeDebtInTotalBalance={false}
+        totalBalanceBreakdown={totalBalanceOff}
+      />,
+    );
+
+    expect(onMarkup).toContain(formatCurrency(8_500_000));
+    expect(onMarkup).toContain(
+      `Incl. debt • Debt: +${formatCurrency(1_500_000)}`,
+    );
+    expect(onMarkup).toContain(
+      'aria-label="Configure debt in Total Balance (currently included)"',
+    );
+
+    expect(offMarkup).toContain(formatCurrency(7_000_000));
+    expect(offMarkup).toContain(
+      `Excl. debt • Debt: +${formatCurrency(1_500_000)}`,
+    );
+    expect(offMarkup).toContain(
+      'aria-label="Configure debt in Total Balance (currently excluded)"',
+    );
+    expect(offMarkup).toContain("View 1 wallet");
+  });
+
+  it("masks Total Balance and its debt subtitle when valuesHidden is true", () => {
+    const totalBalanceOff: TotalBalanceDebtBreakdown = {
+      includeDebtInTotalBalance: false,
+      totalBalanceWithDebt: 8_500_000,
+      totalBalanceWithoutDebt: 7_000_000,
+      activeTotalBalance: 7_000_000,
+      payableNetFlow: 2_000_000,
+      receivableNetFlow: -500_000,
+      debtNetImpact: 1_500_000,
+      debtTransactionCount: 2,
+    };
+
+    const markup = renderToStaticMarkup(
+      <Dashboard
+        {...baseProps}
+        valuesHidden
+        accountValueWidget={{ ...baseProps.accountValueWidget, valuesHidden: true }}
+        walletBalances={[
+          {
+            account: "Cash",
+            balance: 8_500_000,
+            totalIncome: 14_000_000,
+            totalExpense: 5_500_000,
+          },
+        ]}
+        includeDebtInTotalBalance={false}
+        totalBalanceBreakdown={totalBalanceOff}
+      />,
+    );
+
+    expect(markup).toContain("Excl. debt • Debt: ••••");
+    expect(markup).not.toContain("7.000.000");
+    expect(markup).not.toContain("1.500.000");
+    expect(markup).toMatch(/Total Balance<\/span><p[^>]*class="[^"]*text-foreground"[^>]*>/);
   });
 });
