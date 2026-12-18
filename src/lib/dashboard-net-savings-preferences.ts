@@ -1,3 +1,8 @@
+import {
+  loadBooleanPreference,
+  saveBooleanPreference,
+} from "./client-preference-storage";
+
 /**
  * LocalStorage key for client-only Dashboard Net Savings preferences.
  */
@@ -25,40 +30,13 @@ export function getDefaultDashboardNetSavingsPreferences(): DashboardNetSavingsP
  * missing, malformed, wrong-typed, or inaccessible storage.
  */
 export function loadDashboardNetSavingsPreferences(): DashboardNetSavingsPreferences {
-  const defaults = getDefaultDashboardNetSavingsPreferences();
-
-  try {
-    if (typeof localStorage === "undefined") {
-      return defaults;
-    }
-
-    const raw = localStorage.getItem(
+  return {
+    includeDebtInNetSavings: loadBooleanPreference(
       DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
-    );
-    if (!raw) {
-      return defaults;
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed !== null &&
-      typeof parsed === "object" &&
-      !Array.isArray(parsed) &&
-      Object.prototype.hasOwnProperty.call(parsed, "includeDebtInNetSavings") &&
-      typeof (parsed as { includeDebtInNetSavings: unknown })
-        .includeDebtInNetSavings === "boolean"
-    ) {
-      return {
-        includeDebtInNetSavings: (
-          parsed as { includeDebtInNetSavings: boolean }
-        ).includeDebtInNetSavings,
-      };
-    }
-
-    return defaults;
-  } catch {
-    return defaults;
-  }
+      "includeDebtInNetSavings",
+      getDefaultDashboardNetSavingsPreferences().includeDebtInNetSavings,
+    ),
+  };
 }
 
 /**
@@ -67,18 +45,9 @@ export function loadDashboardNetSavingsPreferences(): DashboardNetSavingsPrefere
 export function saveDashboardNetSavingsPreferences(
   preferences: DashboardNetSavingsPreferences,
 ): void {
-  try {
-    if (typeof localStorage === "undefined") {
-      return;
-    }
-
-    localStorage.setItem(
-      DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
-      JSON.stringify({
-        includeDebtInNetSavings: preferences.includeDebtInNetSavings,
-      }),
-    );
-  } catch {
-    // Ignore storage failures (e.g., restricted embeds or quota errors).
-  }
+  saveBooleanPreference(
+    DASHBOARD_NET_SAVINGS_PREFERENCES_STORAGE_KEY,
+    "includeDebtInNetSavings",
+    preferences.includeDebtInNetSavings,
+  );
 }

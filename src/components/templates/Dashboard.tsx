@@ -16,9 +16,11 @@ import {
 } from "../atoms";
 import {
   formatNetSavingsSubtitle,
+  formatTotalBalanceSubtitle,
   NetSavingsDebtPopover,
   SavingsRateHelpPopover,
   StatCard,
+  TotalBalanceDebtPopover,
 } from "../molecules";
 import {
   CategoryPieChart,
@@ -33,7 +35,11 @@ import {
   AccountTypeValueWidget,
 } from "../organisms";
 import type { AccountTypeValueWidgetProps } from "../organisms";
-import { formatCurrency, type NetSavingsDebtBreakdown } from "../../lib";
+import {
+  formatCurrency,
+  type NetSavingsDebtBreakdown,
+  type TotalBalanceDebtBreakdown,
+} from "../../lib";
 import { Eye, EyeOff, Wallet } from "lucide-react";
 import type {
   Transaction,
@@ -84,6 +90,9 @@ export interface DashboardProps {
   includeDebtInNetSavings?: boolean;
   netSavingsBreakdown?: NetSavingsDebtBreakdown | null;
   onToggleIncludeDebtInNetSavings?: (include: boolean) => void;
+  includeDebtInTotalBalance?: boolean;
+  totalBalanceBreakdown?: TotalBalanceDebtBreakdown | null;
+  onToggleIncludeDebtInTotalBalance?: (include: boolean) => void;
 }
 
 export function Dashboard({
@@ -106,6 +115,9 @@ export function Dashboard({
   includeDebtInNetSavings = true,
   netSavingsBreakdown = null,
   onToggleIncludeDebtInNetSavings,
+  includeDebtInTotalBalance = true,
+  totalBalanceBreakdown = null,
+  onToggleIncludeDebtInTotalBalance,
 }: DashboardProps) {
   // Mask value with asterisks matching the original length
   const maskValue = (value: string) => "*".repeat(value.length);
@@ -252,36 +264,62 @@ export function Dashboard({
       </div>
 
       {/* Wallet Balances */}
-      {walletBalances.length > 0 && (
+      {walletBalances.length > 0 && (() => {
+        const rawTotalBalance = walletBalances.reduce(
+          (sum, w) => sum + w.balance,
+          0,
+        );
+        const totalBalance = totalBalanceBreakdown
+          ? includeDebtInTotalBalance
+            ? totalBalanceBreakdown.totalBalanceWithDebt
+            : totalBalanceBreakdown.totalBalanceWithoutDebt
+          : rawTotalBalance;
+        const formattedTotalBalance = formatCurrency(totalBalance);
+
+        return (
         <Card>
           <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-muted-foreground" />
-              <CardTitle className="text-base sm:text-lg font-heading text-foreground">
-                Wallet Balances
-              </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-muted-foreground" />
+                <CardTitle className="text-base sm:text-lg font-heading text-foreground">
+                  Wallet Balances
+                </CardTitle>
+              </div>
+              <TotalBalanceDebtPopover
+                includeDebtInTotalBalance={includeDebtInTotalBalance}
+                breakdown={totalBalanceBreakdown}
+                valuesHidden={valuesHidden}
+                onToggle={onToggleIncludeDebtInTotalBalance}
+              />
             </div>
             <div className="mt-2">
               <span className="text-sm text-muted-foreground">
                 Total Balance
               </span>
               <p
-                className="text-xl sm:text-2xl font-bold font-heading"
-                style={{
-                  color:
-                    walletBalances.reduce((sum, w) => sum + w.balance, 0) >= 0
-                      ? "var(--color-success)"
-                      : "var(--color-destructive)",
-                }}
+                className="text-xl sm:text-2xl font-bold font-heading text-foreground"
+                style={
+                  valuesHidden
+                    ? undefined
+                    : {
+                        color:
+                          totalBalance >= 0
+                            ? "var(--color-success)"
+                            : "var(--color-destructive)",
+                      }
+                }
               >
-                {(() => {
-                  const totalBalance = walletBalances.reduce(
-                    (sum, w) => sum + w.balance,
-                    0,
-                  );
-                  const formatted = formatCurrency(totalBalance);
-                  return valuesHidden ? maskValue(formatted) : formatted;
-                })()}
+                {valuesHidden
+                  ? maskValue(formattedTotalBalance)
+                  : formattedTotalBalance}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {formatTotalBalanceSubtitle(
+                  includeDebtInTotalBalance,
+                  totalBalanceBreakdown,
+                  valuesHidden,
+                )}
               </p>
             </div>
           </CardHeader>
@@ -328,7 +366,8 @@ export function Dashboard({
             </Accordion>
           </CardContent>
         </Card>
-      )}
+        );
+      })()}
 
       {/* Top Spending */}
       <TopSpendingSection
