@@ -11,6 +11,10 @@ import {
 import { useAuth, useNav } from "../../hooks";
 import { useTheme, type Theme } from "../../contexts";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
   Button,
   Card,
   CardContent,
@@ -18,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../atoms";
-import { SyncSettings } from "../organisms";
+import { BackupSettings, SyncSettings } from "../organisms";
 import { MobileHeader } from "../molecules";
 interface SettingsPageProps {
   onBack?: () => void;
@@ -150,6 +154,29 @@ export function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
               </div>
               <ChevronRight className="h-5 w-5 text-muted-foreground" />
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Backup & Restore (Partial / Beta) */}
+        <Card>
+          <CardContent className="p-0">
+            <Accordion type="single" collapsible>
+              <AccordionItem value="backup-restore" className="border-b-0">
+                <AccordionTrigger className="px-6 py-4 hover:no-underline">
+                  <div className="text-left">
+                    <div className="text-base font-semibold">
+                      Backup &amp; Restore (Partial / Beta)
+                    </div>
+                    <div className="text-xs font-normal text-muted-foreground">
+                      Export or import local JSON backup for test accounts
+                    </div>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-6 pb-6">
+                  <BackupSettings />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </CardContent>
         </Card>
 

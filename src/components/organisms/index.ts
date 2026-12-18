@@ -84,6 +84,7 @@ export {
   type SubCategoryBreakdownModalProps,
 } from "./SubCategoryBreakdownModal";
 export { SyncSettings } from "./SyncSettings";
+export { BackupSettings } from "./BackupSettings";
 export { BrowserSyncInitializer } from "./BrowserSyncInitializer";
 export { Sidebar, type SidebarProps, type NavItem } from "./Sidebar";
 export {

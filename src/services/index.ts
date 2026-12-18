@@ -9,5 +9,6 @@ export * as budgetService from "./budgetService";
 export * as notificationEventService from "./notification-event-service";
 export * as authService from "./authService";
 export * as syncService from "./syncService";
+export * as backupService from "./backup-service";
 export * as balanceAdjustmentService from "./balanceAdjustmentService";
 export * as transferService from "./transferService";
