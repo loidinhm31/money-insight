@@ -77,3 +77,8 @@ src/
 ### Exports
 - `./embed`: `src/embed/index.ts` exporting `MoneyInsightApp`, `MoneyInsightAppProps`, `AuthTokens`
 - `./styles`: `src/styles/global.css`
+
+## Capital Bridge & Backup
+
+- **Backup & Restore (Partial / Beta)**: Settings exposes local JSON v1 backup (`money-insight-backup`) for `accounts`, `categories`, `categoryGroups`, `categoryMappings`, and `transactions` (excluding `debts`, `debtSettlements`, and `budgets`; `categoryGroups`/`categoryMappings` are local-only). Import requires empty `accounts` and `transactions` tables, remaps IDs and transfer links, and resets sync tracking (`syncVersion: 1`, `syncedAt: null`).
+- **Read-Only Projection Source for fin-catch**: Money Insight remains the source of truth for cash moving in/out of investing; `fin-catch` never writes back to Money Insight. As a deliberate cross-app read exception, `glean-hub-sync` projects live `Investment` account records (`accountType === "Investment"`) and transfer legs (`source === "transfer"` with non-empty `transferId`, excluding Investment↔Investment pairs and zero/non-finite legs) to `GET /api/v1/sync/fin-catch/linked/money-insight/investment-flows` for users granted both apps. Account `initialBalance` and non-transfer rows (including `balance_adjustment`, income, and expense) are returned in separate summary fields. Account renames do not alter the canonical SHA-256 flow fingerprint; changing an account away from `accountType === "Investment"` surfaces its legs as `Gone` in fin-catch for manual review.
